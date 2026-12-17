@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('br-share-theme');
+        if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) { /* storage blocked - stay light */ }
+    })();
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Client review · BriefReady</title>
+  <meta name="description" content="Review the project scope, answer open questions and sign off the deliverables — no BriefReady account needed." />
+  <meta name="theme-color" content="#0A1234" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BriefReady" />
+  <meta property="og:title" content="You have a BriefReady scope to review" />
+  <meta property="og:description" content="Open the read-only brief, answer the open questions and sign off deliverables. No account required." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/logo.svg?v=1.8.2" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Sora:wght@100..800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4fe;
+      --ink: #14152b;
+      --ink-2: #3d3f5c;
+      --muted: #6f7190;
+      --line: rgba(30, 32, 70, 0.1);
+      --royal: #4b53f2;
+      --royal-ink: #3b41d8;
+      --royal-soft: #ecebff;
+      --green: #0f9d72;
+      --green-soft: #e5f8f0;
+      --amber: #b7791f;
+      --amber-soft: #fdf3df;
+      --rose: #c93f63;
+      --rose-soft: #fdebf0;
+      --card: rgba(255, 255, 255, 0.86);
+      --shadow: 0 30px 70px -42px rgba(30, 28, 82, 0.45), 0 4px 16px -10px rgba(30, 28, 82, 0.16);
+      --serif: "Sora", "Plus Jakarta Sans", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      background:
+        radial-gradient(900px 600px at 6% -8%, rgba(103, 91, 240, 0.16), transparent 60%),
+        radial-gradient(820px 560px at 100% 4%, rgba(23, 155, 168, 0.12), transparent 62%),
+        var(--bg);
+    }
+    a { color: var(--royal-ink); }
+    button { font: inherit; cursor: pointer; }
+    h1, h2, h3 { margin: 0; line-height: 1.1; }
+    h1, h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; }
+    p { margin: 0; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 22px clamp(16px, 3vw, 30px) 64px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 10px 0 22px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+      color: #fff; background: linear-gradient(145deg, #5b63ff, #333bd6);
+      box-shadow: 0 12px 22px -12px rgba(51, 59, 214, 0.7);
+    }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; display: block; }
+    .brand-tag { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+      border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid transparent;
+    }
+    .pill.blue { color: var(--royal-ink); background: var(--royal-soft); }
+    .pill.green { color: var(--green); background: var(--green-soft); }
+    .pill.amber { color: var(--amber); background: var(--amber-soft); }
+    .pill.gray { color: var(--muted); background: rgba(120, 124, 160, 0.1); }
+    .dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; }
+
+    .hero {
+      position: relative; overflow: hidden; isolation: isolate;
+      border-radius: 26px; padding: clamp(24px, 3.4vw, 40px);
+      color: #f3f4ff;
+      background:
+        radial-gradient(620px 380px at 100% -20%, rgba(88, 110, 255, 0.55), transparent 64%),
+        radial-gradient(420px 320px at 4% 120%, rgba(22, 160, 158, 0.25), transparent 62%),
+        linear-gradient(135deg, #141a3e 0%, #101536 52%, #0b1029 100%);
+      box-shadow: var(--shadow);
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 26px; align-items: center;
+    }
+    .hero::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5;
+      background-image: radial-gradient(rgba(150, 160, 255, 0.18) 0.7px, transparent 0.7px);
+      background-size: 22px 22px;
+    }
+    .eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      color: #aab3e8; margin-bottom: 8px;
+    }
+    .hero h1 { font-size: clamp(32px, 4.4vw, 46px); color: #fff; }
+    .hero .sub { margin-top: 10px; max-width: 580px; color: #b9c1e6; font-size: 13.5px; }
+    .hero-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+    .hero-chips .pill { background: rgba(255, 255, 255, 0.08); color: #dfe3ff; border-color: rgba(255, 255, 255, 0.12); }
+    .ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .ring {
+      --pct: 0;
+      width: 128px; height: 128px; border-radius: 50%;
+      display: grid; place-items: center; position: relative;
+      background: conic-gradient(#7d8bff calc(var(--pct) * 1%), rgba(255, 255, 255, 0.12) 0);
+      transition: background 0.9s ease;
+    }
+    .ring::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #121838; }
+    .ring-val { position: relative; text-align: center; }
+    .ring-val strong { font-size: 34px; font-weight: 700; letter-spacing: -0.04em; color: #fff; }
+    .ring-val span { display: block; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: #9fa9d8; }
+    .ring-cap { font-size: 10.5px; color: #aab3e8; }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.9fr); gap: 18px; margin-top: 18px; align-items: start; }
+    .stack { display: grid; gap: 16px; min-width: 0; }
+    .panel {
+      border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 22px;
+      background: var(--card); backdrop-filter: blur(16px);
+      box-shadow: var(--shadow); padding: clamp(18px, 2.2vw, 26px); min-width: 0;
+    }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .panel h2 { font-size: 25px; }
+    .panel .hint { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .count { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(90, 95, 140, 0.1); color: var(--muted); }
+
+    .q-list { display: grid; gap: 12px; }
+    .q-item { padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.55); }
+    .q-item .q-text { display: flex; gap: 9px; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+    .q-num {
+      flex: 0 0 20px; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+      background: var(--rose-soft); color: var(--rose); font-size: 10px; font-weight: 700;
+    }
+    .q-item textarea {
+      width: 100%; margin-top: 9px; min-height: 46px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+      font: inherit; font-size: 12.5px; color: var(--ink); background: #fff;
+    }
+    .q-item textarea:focus { outline: 2px solid rgba(75, 83, 242, 0.28); border-color: rgba(75, 83, 242, 0.5); }
+    .q-item.answered { border-color: rgba(15, 157, 114, 0.35); background: rgba(229, 248, 240, 0.5); }
+
+    .check-list { display: grid; gap: 7px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+      border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.55);
+      cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .check-item:hover { background: #fff; }
+    .check-item.is-checked { border-color: rgba(15, 157, 114, 0.35); background: var(--green-soft); }
+    .check-item input { width: 16px; height: 16px; margin-top: 1px; accent-color: var(--green); flex: 0 0 16px; }
+    .check-item span { font-size: 12.5px; line-height: 1.45; }
+    .check-all { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .side-card { position: sticky; top: 18px; display: grid; gap: 14px; }
+    .side-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .metric { padding: 11px; border-radius: 12px; background: rgba(240, 240, 255, 0.7); border: 1px solid var(--line); }
+    .metric b { display: block; font-size: 19px; letter-spacing: -0.03em; }
+    .metric span { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .field input, .field textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px;
+      font: inherit; font-size: 12.5px; background: #fff; color: var(--ink);
+    }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .field input:focus, .field textarea:focus { outline: 2px solid rgba(75, 83, 242, 0.28); border-color: rgba(75, 83, 242, 0.5); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 12px; border: 1px solid transparent; padding: 11px 16px;
+      font-size: 12.5px; font-weight: 650; transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: 2px solid rgba(79, 70, 229, 0.7); outline-offset: 2px; }
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 52%, #2563eb 100%);
+      background-size: 160% 160%;
+      box-shadow: 0 14px 26px -14px rgba(79, 70, 229, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-position: 100% 50%;
+      transform: translateY(-1px);
+      box-shadow: 0 20px 32px -14px rgba(109, 40, 217, 0.85);
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+    .btn-soft {
+      color: var(--ink-2);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(241, 240, 255, 0.9));
+      border-color: rgba(79, 70, 229, 0.18);
+    }
+    .btn-soft:hover {
+      color: #3a35c9;
+      border-color: rgba(79, 70, 229, 0.4);
+      background: #f4f3ff;
+      box-shadow: 0 8px 18px -14px rgba(79, 70, 229, 0.6);
+    }
+    .btn-block { width: 100%; }
+    .progress { height: 6px; border-radius: 99px; background: rgba(90, 95, 140, 0.14); overflow: hidden; }
+    .progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #17b37f, #5a63ff); transition: width 0.35s ease; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .tiny { font-size: 10.5px; color: var(--muted); }
+    .divider { height: 1px; background: var(--line); margin: 2px 0; }
+    .status-box { padding: 13px; border-radius: 13px; border: 1px solid rgba(15, 157, 114, 0.3); background: var(--green-soft); color: #0b6b50; font-size: 12px; }
+    .status-box.amber { border-color: rgba(183, 121, 31, 0.3); background: var(--amber-soft); color: #8a5a13; }
+
+    .section-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 10px; }
+    .section-dot { width: 7px; height: 7px; border-radius: 99px; }
+    .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .list li { position: relative; padding-left: 14px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+    .list li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 99px; background: currentColor; opacity: 0.45; }
+    .quote { font-style: italic; color: #3f5c4e; border-left: 2px solid rgba(15, 157, 114, 0.4); padding-left: 10px; }
+
+    .skeleton { height: 14px; border-radius: 6px; background: linear-gradient(90deg, rgba(120, 124, 160, 0.1), rgba(120, 124, 160, 0.2), rgba(120, 124, 160, 0.1)); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+    @keyframes sk { to { background-position: -200% 0; } }
+    .loading { display: grid; gap: 12px; }
+    .error-box { padding: 22px; text-align: center; border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+    .error-box h2 { margin-bottom: 6px; }
+    .error-box p { color: var(--muted); font-size: 12.5px; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px);
+      background: #12173a; color: #eef0ff; padding: 10px 16px; border-radius: 12px;
+      font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease; z-index: 60; max-width: calc(100vw - 32px);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .footer { margin-top: 26px; text-align: center; font-size: 10.5px; color: var(--muted); }
+    .footer b { color: var(--ink-2); }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .side-card { position: static; }
+      .hero { grid-template-columns: 1fr; }
+      .ring-wrap { flex-direction: row; justify-content: flex-start; gap: 14px; }
+      .ring { width: 104px; height: 104px; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding-top: 14px; }
+      .hero { border-radius: 20px; padding: 20px; }
+      .hero h1 { font-size: 30px; }
+      .panel { border-radius: 18px; padding: 16px; }
+      .panel h2 { font-size: 22px; }
+      .side-metrics { grid-template-columns: 1fr 1fr; }
+      .top-actions .pill { display: none; }
+    }
+
+    /* --- Colour pass: vivid hero, tinted panels, coloured badges ---------- */
+    .hero {
+      background:
+        radial-gradient(620px 380px at 100% -20%, rgba(124, 92, 255, 0.62), transparent 64%),
+        radial-gradient(460px 340px at 2% 130%, rgba(20, 184, 166, 0.34), transparent 64%),
+        radial-gradient(380px 300px at 68% 116%, rgba(236, 72, 153, 0.26), transparent 66%),
+        linear-gradient(135deg, #171a4a 0%, #1d1450 48%, #0a1836 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .hero::before {
+      content: "";
+      position: absolute; inset: auto -80px -140px auto; width: 360px; height: 360px;
+      border-radius: 50%; z-index: -1; pointer-events: none;
+      background: radial-gradient(circle, rgba(124, 92, 255, 0.42), transparent 68%);
+    }
+    .hero .eyebrow { color: #b8c1ff; }
+    .hero h1 {
+      background-image: linear-gradient(100deg, #ffffff 0%, #e6dcff 46%, #a9f2e4 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .hero-chips .pill {
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.32), rgba(20, 184, 166, 0.18));
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e7ebff;
+    }
+    .ring { background: conic-gradient(#a78bfa calc(var(--pct) * 1%), rgba(255, 255, 255, 0.12) 0); }
+    .ring::before { background: #171a44; }
+    .ring-cap { color: #b8c1ff; }
+
+    .panel { position: relative; overflow: hidden; }
+    .panel::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+      background: linear-gradient(90deg, var(--acc, #4b53f2), color-mix(in srgb, var(--acc, #4b53f2) 42%, transparent) 58%, transparent);
+    }
+    .panel > * { position: relative; }
+    .stack > .panel:nth-child(1) { --acc: #d946a8; }
+    .stack > .panel:nth-child(2) { --acc: #7c5cf0; }
+    .stack > .panel:nth-child(3) { --acc: #0f9d72; }
+    .side-card > .panel:nth-child(1) { --acc: #0f9d72; }
+    .side-card > .panel:nth-child(2) { --acc: #d3920a; }
+    .panel h2 {
+      background-image: linear-gradient(112deg, var(--ink) 0%, color-mix(in srgb, var(--acc, #4b53f2) 62%, var(--ink)) 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .q-num { background: color-mix(in srgb, var(--acc, #d946a8) 14%, #fff); color: var(--acc, #d946a8); }
+    .q-item { border-color: color-mix(in srgb, var(--acc, #d946a8) 14%, var(--line)); }
+    .q-item.answered { border-color: rgba(15, 157, 114, 0.4); }
+    .metric { background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--acc, #4b53f2) 9%, #fff)); border-color: color-mix(in srgb, var(--acc, #4b53f2) 16%, var(--line)); }
+    .metric b { color: color-mix(in srgb, var(--acc, #4b53f2) 58%, var(--ink)); }
+    .section-title .section-dot { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent); }
+    .btn-primary {
+      background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 46%, #c026d3 76%, #ec4899 100%);
+    }
+    .topbar .brand-mark {
+      background: linear-gradient(140deg, #4f46e5 0%, #7c3aed 46%, #ec4899 100%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero::before { display: none; }
+    }
+
+    /* --- Portal utilities: theme toggle, hero actions, glance strip -------- */
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .icon-btn:hover { color: var(--royal-ink); border-color: rgba(79, 70, 229, 0.4); background: var(--royal-soft); }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .icon-btn .ico-sun { display: none; }
+    html[data-theme="dark"] .icon-btn .ico-sun { display: block; }
+    html[data-theme="dark"] .icon-btn .ico-moon { display: none; }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .hero-actions .btn { padding: 9px 14px; font-size: 12px; border-radius: 11px; }
+    .btn-hero {
+      color: #1a1233;
+      background: linear-gradient(135deg, #ffffff 0%, #e9e4ff 58%, #d8f6ef 100%);
+      border-color: transparent;
+      box-shadow: 0 12px 26px -16px rgba(255, 255, 255, 0.7);
+    }
+    .btn-hero:hover { transform: translateY(-1px); box-shadow: 0 16px 30px -16px rgba(255, 255, 255, 0.8); }
+    .btn-hero-ghost {
+      color: #e9ecff;
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .btn-hero-ghost:hover { background: rgba(255, 255, 255, 0.17); transform: translateY(-1px); }
+
+    .glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .glance-card {
+      position: relative; overflow: hidden; min-width: 0;
+      padding: 14px 16px; border-radius: 17px; border: 1px solid var(--line);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--g, #4b53f2) 8%, #fff));
+      box-shadow: var(--shadow);
+    }
+    .glance-card::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+      background: linear-gradient(180deg, var(--g, #4b53f2), color-mix(in srgb, var(--g, #4b53f2) 20%, transparent));
+    }
+    .glance-card span { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); }
+    .glance-card b { display: block; margin-top: 4px; font-size: 23px; letter-spacing: -0.035em; color: color-mix(in srgb, var(--g, #4b53f2) 58%, var(--ink)); }
+    .glance-card i { font-style: normal; font-size: 10.5px; color: var(--muted); }
+    .glance-card:nth-child(1) { --g: #4b53f2; }
+    .glance-card:nth-child(2) { --g: #d946a8; }
+    .glance-card:nth-child(3) { --g: #0f9d72; }
+    .glance-card:nth-child(4) { --g: #d3920a; }
+
+    @media (max-width: 720px) {
+      .glance { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .hero-actions .btn { flex: 1 1 auto; }
+      .top-actions { gap: 6px; }
+    }
+
+    /* --- Dark theme -------------------------------------------------------- */
+    html[data-theme="dark"] {
+      --bg: #070b17;
+      --ink: #eef0ff;
+      --ink-2: #c5cae8;
+      --muted: #939ac0;
+      --line: rgba(255, 255, 255, 0.12);
+      --royal-soft: rgba(99, 102, 241, 0.22);
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --card: rgba(17, 23, 45, 0.86);
+      --shadow: 0 30px 70px -42px rgba(0, 0, 0, 0.85), 0 4px 16px -10px rgba(0, 0, 0, 0.5);
+    }
+    html[data-theme="dark"] body {
+      background:
+        radial-gradient(900px 600px at 6% -8%, rgba(103, 91, 240, 0.24), transparent 60%),
+        radial-gradient(820px 560px at 100% 4%, rgba(23, 155, 168, 0.18), transparent 62%),
+        var(--bg);
+    }
+    html[data-theme="dark"] .panel { border-color: rgba(255, 255, 255, 0.1); }
+    html[data-theme="dark"] .q-item,
+    html[data-theme="dark"] .check-item { background: rgba(255, 255, 255, 0.05); }
+    html[data-theme="dark"] .check-item:hover { background: rgba(255, 255, 255, 0.09); }
+    html[data-theme="dark"] .q-item textarea,
+    html[data-theme="dark"] .field input,
+    html[data-theme="dark"] .field textarea {
+      background: #0d1428; color: var(--ink); border-color: rgba(255, 255, 255, 0.16);
+    }
+    html[data-theme="dark"] .q-item.answered { background: rgba(16, 185, 129, 0.12); }
+    html[data-theme="dark"] .metric {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), color-mix(in srgb, var(--acc, #4b53f2) 18%, #0d1428));
+    }
+    html[data-theme="dark"] .glance-card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), color-mix(in srgb, var(--g, #4b53f2) 18%, #0d1428));
+    }
+    html[data-theme="dark"] .btn-soft {
+      color: var(--ink); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16);
+    }
+    html[data-theme="dark"] .btn-soft:hover { color: #fff; background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.28); }
+    html[data-theme="dark"] .status-box { color: #7ff0c2; }
+    html[data-theme="dark"] .status-box.amber { color: #ffd28a; }
+    html[data-theme="dark"] .quote { color: #9fe8c8; }
+    html[data-theme="dark"] .count { background: rgba(255, 255, 255, 0.1); }
+    html[data-theme="dark"] .error-box { background: #0d1428; }
+    html[data-theme="dark"] .skeleton {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+      background-size: 200% 100%;
+    }
+
+    /* --- Studio layer: 3D hero objects + scroll reveal -------------------- */
+    .hero { perspective: 1200px; }
+    .share-decor { position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+    .share-decor .sh-cube {
+      --s: 52px;
+      position: absolute; right: 128px; top: 30px; width: var(--s); height: var(--s);
+      transform-style: preserve-3d; animation: shCube 18s linear infinite;
+    }
+    .sh-cube i {
+      position: absolute; inset: 0; display: block; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.52), rgba(20, 184, 166, 0.24));
+      box-shadow: inset 0 0 22px rgba(167, 139, 250, 0.36);
+    }
+    .sh-cube .f1 { transform: rotateY(0deg) translateZ(26px); }
+    .sh-cube .f2 { transform: rotateY(90deg) translateZ(26px); }
+    .sh-cube .f3 { transform: rotateY(180deg) translateZ(26px); }
+    .sh-cube .f4 { transform: rotateY(-90deg) translateZ(26px); }
+    .sh-cube .f5 { transform: rotateX(90deg) translateZ(26px); }
+    .sh-cube .f6 { transform: rotateX(-90deg) translateZ(26px); }
+    @keyframes shCube {
+      0% { transform: rotateX(-18deg) rotateY(0deg) translateY(0); }
+      50% { transform: rotateX(-18deg) rotateY(180deg) translateY(-8px); }
+      100% { transform: rotateX(-18deg) rotateY(360deg) translateY(0); }
+    }
+    .sh-ring {
+      position: absolute; border-radius: 50%;
+      border: 1.5px solid rgba(180, 190, 255, 0.32);
+      box-shadow: 0 0 34px rgba(124, 92, 255, 0.2), inset 0 0 24px rgba(45, 212, 191, 0.12);
+    }
+    .sh-ring.r1 { width: 220px; height: 220px; right: -58px; top: -94px; border-style: dashed; animation: shSpin 28s linear infinite; }
+    .sh-ring.r2 { width: 120px; height: 120px; right: 176px; bottom: -54px; border-color: rgba(94, 234, 212, 0.3); animation: shSpin 36s linear infinite reverse; }
+    @keyframes shSpin { to { transform: rotate(360deg); } }
+    .sh-sphere {
+      position: absolute; width: 16px; height: 16px; border-radius: 50%; right: 38px; bottom: 34px;
+      background: radial-gradient(circle at 32% 30%, #fff, #a78bfa 42%, #4338ca 78%);
+      box-shadow: 0 0 22px rgba(167, 139, 250, 0.65);
+      animation: shFloat 7s ease-in-out infinite;
+    }
+    @keyframes shFloat { 50% { transform: translateY(-10px); } }
+    .hero > div:not(.share-decor), .hero .ring-wrap { position: relative; z-index: 1; }
+    .hero .ring { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.04), 0 20px 50px -20px rgba(124, 92, 255, 0.55); }
+    .share-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+    .share-reveal.in { opacity: 1; transform: none; }
+    .glance-card { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease; }
+    .glance-card:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -26px rgba(30, 28, 82, 0.5); }
+    @media (prefers-reduced-motion: reduce) {
+      .share-decor .sh-cube, .share-decor .sh-ring, .share-decor .sh-sphere { animation: none !important; }
+      .share-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .glance-card:hover { transform: none !important; }
+    }
+    @media (max-width: 720px) {
+      .share-decor .sh-cube { display: none; }
+      .share-decor .sh-ring.r1 { right: -110px; top: -120px; opacity: 0.65; }
+      .share-decor .sh-ring.r2 { right: -40px; opacity: 0.55; }
+      .hero h1 { font-size: clamp(27px, 8.4vw, 36px); overflow-wrap: anywhere; }
+      .hero .sub { font-size: 13px; }
+      .hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+    }
+
+    /* --- Print / Save as PDF ---------------------------------------------- */
+    @media print {
+      @page { margin: 14mm; }
+      .topbar, .footer, .toast, .hero-actions, .check-all, .icon-btn, .btn, .share-decor { display: none !important; }
+      .share-reveal { opacity: 1 !important; transform: none !important; }
+      body { background: #fff !important; color: #111 !important; font-size: 12px; }
+      .wrap { max-width: none; padding: 0; }
+      .hero {
+        color: #111 !important; background: #fff !important; box-shadow: none;
+        border: 1px solid #d8d8e4; border-radius: 14px; padding: 18px;
+      }
+      .hero::before, .hero::after { display: none !important; }
+      .hero h1 {
+        color: #111 !important; -webkit-text-fill-color: #111 !important; background: none !important;
+      }
+      .hero .eyebrow, .hero .sub, .hero-chips .pill, .ring-cap, .ring-val span { color: #333 !important; }
+      .hero-chips .pill { border-color: #d8d8e4 !important; background: #f5f5fb !important; }
+      .ring { background: #eee !important; }
+      .ring::before { background: #fff !important; }
+      .ring-val strong { color: #111 !important; }
+      .glance { grid-template-columns: repeat(4, 1fr); }
+      .glance-card { box-shadow: none; border: 1px solid #d8d8e4; background: #fff !important; }
+      .glance-card b { color: #111 !important; }
+      .grid { display: block; }
+      .stack, .side-card { display: block; }
+      .panel {
+        box-shadow: none; border: 1px solid #d8d8e4; background: #fff !important;
+        margin-bottom: 12px; break-inside: avoid;
+      }
+      .panel h2 {
+        color: #111 !important; -webkit-text-fill-color: #111 !important; background: none !important;
+      }
+      .q-item, .check-item, .metric, .error-box { background: #fff !important; border-color: #ddd !important; }
+      .q-item textarea, .field input, .field textarea {
+        background: #fff !important; color: #111 !important; border-color: #ccc !important;
+        min-height: 0;
+      }
+      .status-box { color: #0b6b50 !important; }
+      .list li, .section-title { color: #222 !important; }
+      .quote { color: #2c5c46 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="BriefReady">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+            <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+            <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-name">BriefReady</span>
+          <span class="brand-tag">Client review portal</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <span class="pill gray"><span class="dot"></span> Read-only brief</span>
+        <span class="pill blue" id="portal-status-pill">Loading…</span>
+        <button type="button" class="icon-btn" id="share-theme-btn" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle theme">
+          <svg class="ico-moon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" /></svg>
+          <svg class="ico-sun" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path stroke-linecap="round" d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.07-7.07l-1.42 1.42M8.35 17.65l-1.42 1.42m12.14 0l-1.42-1.42M8.35 6.35L6.93 4.93" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="portal">
+      <div class="loading">
+        <div class="skeleton" style="height:180px;border-radius:26px"></div>
+        <div class="skeleton" style="height:260px;border-radius:22px"></div>
+      </div>
+    </main>
+
+    <p class="footer">Shared with <b>BriefReady</b> · No account needed to review · <span id="footer-stamp"></span></p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const tokenFromPath = () => {
+        const match = location.pathname.match(/\/s\/([a-f0-9]{32})/i);
+        if (match) return match[1].toLowerCase();
+        const query = new URLSearchParams(location.search);
+        return (query.get('token') || '').toLowerCase();
+      };
+      const TOKEN = tokenFromPath();
+      let share = null;
+      let answers = {};
+      let checked = [];
+      let status = 'pending';
+
+      function toast(message) {
+        const node = $('toast');
+        node.textContent = message;
+        node.classList.add('show');
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => node.classList.remove('show'), 2600);
+      }
+
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function statusMeta(value) {
+        if (value === 'approved') return { label: 'Approved', cls: 'pill green' };
+        if (value === 'changes_requested') return { label: 'Changes requested', cls: 'pill amber' };
+        return { label: 'Awaiting your review', cls: 'pill blue' };
+      }
+
+      function renderError(message) {
+        status = 'error';
+        $('portal-status-pill').className = 'pill gray';
+        $('portal-status-pill').textContent = 'Link unavailable';
+        $('portal').innerHTML =
+          '<div class="error-box"><h2>This review link can’t be opened</h2>' +
+          '<p>' + esc(message || 'Ask the workspace owner for a fresh link.') + '</p>' +
+          '<p style="margin-top:14px"><a class="btn btn-soft" href="/">Open BriefReady</a></p></div>';
+      }
+
+      function metricList(payload) {
+        const questions = Array.isArray(payload.questions) ? payload.questions.length : 0;
+        const checklist = Array.isArray(payload.checklist) ? payload.checklist.length : 0;
+        return { questions, checklist };
+      }
+
+      function render() {
+        const payload = share.payload || {};
+        const meta = statusMeta(share.status || 'pending');
+        status = share.status || 'pending';
+        const counts = metricList(payload);
+        const clarity = Math.max(0, Math.min(100, Math.round(Number(payload.clarityPct) || 0)));
+        const alreadyApproved = status === 'approved';
+        const answersObj = share.answers && typeof share.answers === 'object' ? share.answers : {};
+        const review = share.review && typeof share.review === 'object' ? share.review : {};
+        answers = Object.assign({}, answersObj);
+        checked = Array.isArray(review.checklist) ? review.checklist.slice() : payload.checklist.map(() => alreadyApproved);
+        if (checked.length < counts.checklist) {
+          while (checked.length < counts.checklist) checked.push(alreadyApproved);
+        }
+
+        $('portal-status-pill').className = meta.cls;
+        $('portal-status-pill').textContent = meta.label;
+        document.title = (payload.title || 'Project brief') + ' · Client review';
+
+        const owner = payload.owner ? '@' + esc(payload.owner) : 'BriefReady workspace';
+        const version = payload.version || 'v1';
+        const date = share.updatedAt ? new Date(share.updatedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+        $('footer-stamp').textContent = 'Link ' + TOKEN.slice(0, 8) + '…' + (date ? ' · updated ' + date : '');
+
+        const qDone = Object.keys(answers).filter((key) => String(answers[key] || '').trim()).length;
+        const cDone = checked.filter(Boolean).length;
+        const totalItems = counts.questions + counts.checklist;
+        const readiness = totalItems ? Math.round(((qDone + cDone) / totalItems) * 100) : 100;
+
+        const sections = [
+          ['Confirmed requirements', 'blue', payload.confirmed],
+          ['Unclear wording', 'amber', payload.unclear],
+          ['Missing decisions', 'rose', payload.missing]
+        ];
+
+        const questionsHtml = (payload.questions || []).map((question, index) => {
+          const value = answers[index] || '';
+          return '<div class="q-item' + (value ? ' answered' : '') + '" data-q="' + index + '">' +
+            '<div class="q-text"><span class="q-num">' + (index + 1) + '</span><span>' + esc(question) + '</span></div>' +
+            '<textarea data-answer="' + index + '" placeholder="Type the client answer…" ' + (alreadyApproved ? 'readonly' : '') + '>' + esc(value) + '</textarea>' +
+            '</div>';
+        }).join('');
+
+        const checklistHtml = (payload.checklist || []).map((item, index) => {
+          const isChecked = Boolean(checked[index]) || (item.done && alreadyApproved);
+          return '<label class="check-item' + (isChecked ? ' is-checked' : '') + '" data-check="' + index + '">' +
+            '<input type="checkbox" data-approve="' + index + '"' + (isChecked ? ' checked' : '') + (alreadyApproved ? ' disabled' : '') + ' />' +
+            '<span>' + esc(item.text) + '</span></label>';
+        }).join('');
+
+        const quotes = (payload.quotes || []).length
+          ? '<section class="panel"><div class="panel-head"><div><h2>What the client said</h2><p class="hint">Verbatim quotations used to build this scope.</p></div></div><ul class="list">' +
+            payload.quotes.map((quote) => '<li class="quote">“' + esc(quote) + '”</li>').join('') + '</ul></section>'
+          : '';
+
+        const responseBox = alreadyApproved
+          ? '<div class="status-box"><strong>Approved' + (review.name ? ' by ' + esc(review.name) : '') + '.</strong><br />' +
+            'The workspace owner can apply this response to create the next brief version.</div>'
+          : (status === 'changes_requested'
+            ? '<div class="status-box amber"><strong>Feedback sent.</strong><br />The workspace owner has your notes and can publish an updated link.</div>'
+            : '');
+
+        $('portal').innerHTML =
+          '<section class="hero">' +
+            '<div class="share-decor" aria-hidden="true">' +
+              '<span class="sh-ring r1"></span>' +
+              '<span class="sh-ring r2"></span>' +
+              '<span class="sh-cube"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></span>' +
+              '<span class="sh-sphere"></span>' +
+            '</div>' +
+            '<div>' +
+              '<p class="eyebrow">Client review · ' + esc(version) + '</p>' +
+              '<h1>' + esc(payload.title || 'Project brief') + '</h1>' +
+              '<p class="sub">' + esc(payload.summary || 'Review the scope below, answer any open questions, and sign off the deliverables when everything looks right.') + '</p>' +
+              '<div class="hero-chips">' +
+                '<span class="pill">' + esc(payload.domain || 'General Website') + '</span>' +
+                (payload.timeline ? '<span class="pill">Timeline · ' + esc(payload.timeline) + '</span>' : '') +
+                (payload.budget ? '<span class="pill">Budget · ' + esc(payload.budget) + '</span>' : '') +
+                '<span class="pill">Shared by ' + owner + '</span>' +
+              '</div>' +
+              '<div class="hero-actions">' +
+                '<button type="button" class="btn btn-hero" id="copy-summary-btn">Copy summary</button>' +
+                '<button type="button" class="btn btn-hero-ghost" id="download-summary-btn">Download brief</button>' +
+                '<button type="button" class="btn btn-hero-ghost" id="print-share-btn">Print / Save PDF</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ring-wrap">' +
+              '<div class="ring" id="clarity-ring" style="--pct:' + clarity + '">' +
+                '<div class="ring-val"><strong>' + clarity + '</strong><span>Clarity</span></div>' +
+              '</div>' +
+              '<span class="ring-cap">' + (clarity >= 70 ? 'Ready for scope lock' : clarity >= 40 ? 'A few gaps remain' : 'Needs more detail') + '</span>' +
+            '</div>' +
+          '</section>' +
+          '<div class="glance">' +
+            '<div class="glance-card"><span>Requirements</span><b>' + (payload.confirmed || []).length + '</b><i>confirmed</i></div>' +
+            '<div class="glance-card"><span>Open questions</span><b id="g-questions">' + qDone + '/' + counts.questions + '</b><i>answered</i></div>' +
+            '<div class="glance-card"><span>Deliverables</span><b id="g-check">' + cDone + '/' + counts.checklist + '</b><i>confirmed</i></div>' +
+            '<div class="glance-card"><span>Readiness</span><b id="g-ready">' + readiness + '%</b><i>to approve</i></div>' +
+          '</div>' +
+          '<div class="grid">' +
+            '<div class="stack">' +
+              (responseBox ? '<div class="panel">' + responseBox + '</div>' : '') +
+              '<section class="panel">' +
+                '<div class="panel-head"><div><h2>Open questions</h2><p class="hint">Answering these removes ambiguity before work begins.</p></div><span class="count" id="q-progress-label">0/' + counts.questions + '</span></div>' +
+                (counts.questions ? '<div class="q-list" id="q-list">' + questionsHtml + '</div>' : '<p class="tiny">No open questions — this brief is fully scoped.</p>') +
+              '</section>' +
+              '<section class="panel">' +
+                '<div class="panel-head"><div><h2>Deliverables checklist</h2><p class="hint">Confirm every deliverable you expect from this engagement.</p></div><span class="count" id="c-progress-label">0/' + counts.checklist + '</span></div>' +
+                (counts.checklist
+                  ? '<div class="check-list" id="check-list">' + checklistHtml + '</div><div class="check-all"><span class="tiny">Tick all to enable sign-off.</span><button type="button" class="btn btn-soft" id="check-all-btn"' + (alreadyApproved ? ' disabled' : '') + '>' + (alreadyApproved ? 'All confirmed' : 'Confirm all') + '</button></div>'
+                  : '<p class="tiny">No deliverables listed.</p>') +
+              '</section>' +
+              sections.filter(([, , list]) => Array.isArray(list) && list.length).map(([title, tone, list]) =>
+                '<section class="panel"><div class="section-title"><span class="section-dot" style="background:' +
+                  (tone === 'blue' ? '#4b53f2' : tone === 'amber' ? '#d19a2f' : '#c93f63') + '"></span>' + title + '</div><ul class="list">' +
+                  list.map((item) => '<li>' + esc(item) + '</li>').join('') + '</ul></section>').join('') +
+              quotes +
+            '</div>' +
+            '<aside class="side-card">' +
+              '<section class="panel">' +
+                '<div class="panel-head"><div><h2>Sign-off</h2><p class="hint">Your approval records your sign-off on this scope snapshot.</p></div></div>' +
+                '<div class="side-metrics">' +
+                  '<div class="metric"><b id="m-questions">' + Object.keys(answers).length + '/' + counts.questions + '</b><span>Answered</span></div>' +
+                  '<div class="metric"><b id="m-check">' + checked.filter(Boolean).length + '/' + counts.checklist + '</b><span>Deliverables</span></div>' +
+                '</div>' +
+                '<div style="margin:14px 0 4px"><div class="progress"><span id="sign-progress"></span></div><div class="progress-label"><span>Readiness</span><span id="sign-progress-text">0%</span></div></div>' +
+                '<div class="field" style="margin-top:12px"><label for="signer-name">Your name</label><input id="signer-name" type="text" placeholder="Full name" maxlength="80" value="' + esc(review.name || '') + '"' + (alreadyApproved ? ' readonly' : '') + ' /></div>' +
+                '<div class="field" style="margin-top:10px"><label for="signer-note">Notes (optional)</label><textarea id="signer-note" maxlength="2000" placeholder="Anything the team should know…"' + (alreadyApproved ? ' readonly' : '') + '>' + esc(review.note || '') + '</textarea></div>' +
+                '<div class="divider" style="margin:13px 0"></div>' +
+                (alreadyApproved
+                  ? '<div class="status-box"><strong>Scope approved.</strong><br />Signed ' + esc(review.name || 'by the client') + '.</div>'
+                  : '<button type="button" class="btn btn-primary btn-block" id="approve-btn">Approve scope &amp; sign off</button>' +
+                    '<button type="button" class="btn btn-soft btn-block" id="changes-btn" style="margin-top:8px">Request changes instead</button>') +
+                '<p class="tiny" style="margin-top:10px">Approving confirms the deliverables above and the answers you provided. A copy is stored in the workspace.</p>' +
+              '</section>' +
+              '<section class="panel">' +
+                '<div class="section-title"><span class="section-dot" style="background:#0f9d72"></span>Next steps</div>' +
+                '<ul class="list"><li>Your review is saved to the shared workspace for the owner to check.</li><li>The owner can apply your answers as confirmed requirements.</li><li>Once approved, the owner can apply this response to create the next brief version for kickoff.</li></ul>' +
+              '</section>' +
+            '</aside>' +
+          '</div>';
+
+        wireForm();
+        syncProgress();
+
+        // Progressive reveal: runs only after the portal content is on screen.
+        try {
+          const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (motionOK) {
+            const revealEls = document.querySelectorAll('#portal .hero > div:not(.share-decor), #portal .glance-card, #portal .panel');
+            revealEls.forEach((el, index) => {
+              el.classList.add('share-reveal');
+              el.style.transitionDelay = Math.min(index * 40, 240) + 'ms';
+            });
+            if ('IntersectionObserver' in window) {
+              const io = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    entry.target.classList.add('in');
+                    io.unobserve(entry.target);
+                  }
+                });
+              }, { threshold: 0.06, rootMargin: '0px 0px -5% 0px' });
+              revealEls.forEach((el) => io.observe(el));
+            } else {
+              revealEls.forEach((el) => el.classList.add('in'));
+            }
+          }
+        } catch (err) { /* content stays visible without motion */ }
+
+        const ring = $('clarity-ring');
+        if (ring) {
+          ring.style.background = 'conic-gradient(#7d8bff 0%, rgba(255,255,255,0.12) 0)';
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              ring.style.background = 'conic-gradient(#7d8bff ' + clarity + '%, rgba(255,255,255,0.12) 0)';
+            }, 80);
+          });
+        }
+      }
+
+      function syncProgress() {
+        const qTotal = (share.payload?.questions || []).length;
+        const qDone = Object.keys(answers).filter((key) => String(answers[key] || '').trim()).length;
+        const cTotal = (share.payload?.checklist || []).length;
+        const cDone = checked.filter(Boolean).length;
+        const total = qTotal + cTotal;
+        const done = qDone + cDone;
+        const pct = total ? Math.round((done / total) * 100) : 100;
+        const bar = $('sign-progress');
+        if (bar) bar.style.width = pct + '%';
+        const text = $('sign-progress-text');
+        if (text) text.textContent = pct + '%';
+        const mq = $('m-questions');
+        if (mq) mq.textContent = qDone + '/' + qTotal;
+        const mc = $('m-check');
+        if (mc) mc.textContent = cDone + '/' + cTotal;
+        const ql = $('q-progress-label');
+        if (ql) ql.textContent = qDone + '/' + qTotal;
+        const cl = $('c-progress-label');
+        if (cl) cl.textContent = cDone + '/' + cTotal;
+        const gq = $('g-questions');
+        if (gq) gq.textContent = qDone + '/' + qTotal;
+        const gc = $('g-check');
+        if (gc) gc.textContent = cDone + '/' + cTotal;
+        const gr = $('g-ready');
+        if (gr) gr.textContent = pct + '%';
+        const approve = $('approve-btn');
+        if (approve) approve.disabled = !(qDone === qTotal && cDone === cTotal);
+      }
+
+      function currentSummary() {
+        const payload = (share && share.payload) || {};
+        const review = (share && share.review) || {};
+        const title = payload.title || 'Project brief';
+        const lines = [title, '='.repeat(Math.min(title.length, 48)), ''];
+        if (payload.summary) lines.push(payload.summary, '');
+        lines.push(
+          'Domain: ' + (payload.domain || '—'),
+          'Timeline: ' + (payload.timeline || '—'),
+          'Budget: ' + (payload.budget || '—'),
+          'Clarity: ' + Math.round(Number(payload.clarityPct) || 0) + '%',
+          'Status: ' + statusMeta((share && share.status) || 'pending').label,
+          ''
+        );
+        const block = (heading, items) => {
+          if (!Array.isArray(items) || !items.length) return;
+          lines.push(heading);
+          items.forEach((item) => lines.push('- ' + String(item)));
+          lines.push('');
+        };
+        block('CONFIRMED REQUIREMENTS', payload.confirmed);
+        block('UNCLEAR WORDING', payload.unclear);
+        block('MISSING DECISIONS', payload.missing);
+        if (Array.isArray(payload.questions) && payload.questions.length) {
+          lines.push('OPEN QUESTIONS');
+          payload.questions.forEach((question, index) => {
+            lines.push((index + 1) + '. ' + question);
+            lines.push('   Answer: ' + (String(answers[index] || '').trim() || '(not answered yet)'));
+          });
+          lines.push('');
+        }
+        if (Array.isArray(payload.checklist) && payload.checklist.length) {
+          lines.push('DELIVERABLES');
+          payload.checklist.forEach((item, index) => {
+            const text = typeof item === 'string' ? item : (item.text || '');
+            lines.push((checked[index] ? '[x] ' : '[ ] ') + text);
+          });
+          lines.push('');
+        }
+        if (Array.isArray(payload.quotes) && payload.quotes.length) {
+          lines.push('CLIENT QUOTES');
+          payload.quotes.forEach((quote) => lines.push('"' + quote + '"'));
+          lines.push('');
+        }
+        if (review.name) lines.push('Reviewed by: ' + review.name);
+        if (review.note) lines.push('Note: ' + review.note);
+        return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+      }
+
+      function fallbackCopy(text, done) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+        area.remove();
+        done(ok);
+      }
+
+      function copySummary() {
+        const text = currentSummary();
+        const done = (ok) => toast(ok ? 'Summary copied to clipboard' : 'Copy failed — use Download brief');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => done(true)).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function downloadSummary() {
+        const payload = (share && share.payload) || {};
+        const name = (payload.title || 'BriefReady-brief')
+          .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'briefready-brief';
+        const blob = new Blob([currentSummary()], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = name + '-brief.txt';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1200);
+        toast('Brief downloaded');
+      }
+
+      function wireForm() {
+        $('copy-summary-btn')?.addEventListener('click', copySummary);
+        $('download-summary-btn')?.addEventListener('click', downloadSummary);
+        $('print-share-btn')?.addEventListener('click', () => window.print());
+        document.querySelectorAll('textarea[data-answer]').forEach((area) => {
+          area.addEventListener('input', () => {
+            const index = area.getAttribute('data-answer');
+            const value = area.value.trim();
+            if (value) answers[index] = area.value; else delete answers[index];
+            area.closest('.q-item')?.classList.toggle('answered', Boolean(value));
+            syncProgress();
+          });
+        });
+        document.querySelectorAll('input[data-approve]').forEach((input) => {
+          input.addEventListener('change', () => {
+            const index = Number(input.getAttribute('data-approve'));
+            checked[index] = input.checked;
+            input.closest('.check-item')?.classList.toggle('is-checked', input.checked);
+            syncProgress();
+          });
+        });
+        $('check-all-btn')?.addEventListener('click', () => {
+          checked = (share.payload?.checklist || []).map(() => true);
+          document.querySelectorAll('input[data-approve]').forEach((input) => {
+            input.checked = true;
+            input.closest('.check-item')?.classList.add('is-checked');
+          });
+          syncProgress();
+          toast('All deliverables confirmed');
+        });
+        $('approve-btn')?.addEventListener('click', () => submit(true));
+        $('changes-btn')?.addEventListener('click', () => submit(false));
+      }
+
+      async function submit(approve) {
+        const name = ($('signer-name')?.value || '').trim();
+        const note = ($('signer-note')?.value || '').trim();
+        if (approve && name.length < 2) {
+          toast('Please add your name before signing off');
+          $('signer-name')?.focus();
+          return;
+        }
+        if (!approve && note.length < 4) {
+          toast('Add a short note so the team knows what to change');
+          $('signer-note')?.focus();
+          return;
+        }
+        const approveBtn = $('approve-btn');
+        const changesBtn = $('changes-btn');
+        [approveBtn, changesBtn].forEach((node) => { if (node) node.disabled = true; });
+        try {
+          const response = await fetch('/api/share/' + TOKEN + '/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              approve,
+              answers,
+              review: { name, note, checklist: checked }
+            })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Your response could not be saved.');
+          share.status = data.status;
+          share.answers = answers;
+          share.review = { name, note, checklist: checked, approvedAt: data.updatedAt };
+          toast(approve ? 'Scope approved — thank you!' : 'Feedback sent to the team');
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+          toast(error.message || 'Something went wrong.');
+          [approveBtn, changesBtn].forEach((node) => { if (node) node.disabled = false; });
+        }
+      }
+
+      async function load() {
+        if (!TOKEN) return renderError('This URL is missing its review token.');
+        try {
+          const response = await fetch('/api/share/' + TOKEN, { cache: 'no-store' });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'This review link is not available.');
+          share = data.share;
+          render();
+        } catch (error) {
+          renderError(error.message);
+        }
+      }
+
+      (function wireTheme() {
+        const button = $('share-theme-btn');
+        if (!button) return;
+        const sync = () => {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          button.setAttribute('aria-pressed', String(dark));
+          button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+          button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        };
+        sync();
+        button.addEventListener('click', () => {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          const next = dark ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('br-share-theme', next); } catch (e) { /* ignore */ }
+          sync();
+          toast(next === 'dark' ? 'Dark mode on' : 'Light mode on');
+        });
+      })();
+
+      load();
+    })();
+  </script>
+</body>
+</html>

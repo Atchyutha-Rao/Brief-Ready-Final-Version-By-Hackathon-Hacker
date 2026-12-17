@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-accent="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Client requests into clear, scoped briefs</title>
+  <meta
+    name="description"
+    content="BriefReady turns a messy client request into a structured, editable six-part project brief with a live clarity score, client questions, revision tracking and handoff exports."
+  />
+  <meta name="theme-color" content="#0A1234" />
+  <link
+    rel="icon"
+    href="/logo.svg?v=1.8.2"
+    type="image/svg+xml"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Sora:wght@100..800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/final.css?v=1.8.2" />
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('briefready.preferences.v1') || '{}');
+        var theme = ['light', 'dark', 'system'].indexOf(saved.theme) >= 0 ? saved.theme : 'light';
+        var resolved = theme === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : theme;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeChoice = theme;
+        if (['blue', 'violet', 'teal', 'amber'].indexOf(saved.accent) >= 0) {
+          document.documentElement.dataset.accent = saved.accent;
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</head>
+<body class="min-h-screen">
+
+  <!-- Brand intro: shown for 1.5s on load / refresh -->
+  <div id="br-intro" class="br-intro" role="presentation" aria-hidden="true">
+    <div class="br-intro__glow br-intro__glow--a"></div>
+    <div class="br-intro__glow br-intro__glow--b"></div>
+    <div class="br-intro__stage">
+      <div class="br-intro__mark-wrap">
+        <span class="br-intro__orbit"></span>
+        <span class="br-intro__orbit br-intro__orbit--b"></span>
+        <span class="br-intro__mark">
+          <svg viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="introShine" x1="10" y1="6" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff" stop-opacity=".38"/>
+                <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path class="br-intro__shine" d="M12 10h28c5 0 8 3 8 8v10c-8 1-15 5-19 12-2 2-4 4-8 5-5 0-9-3-9-8V10z" fill="url(#introShine)"/>
+            <path class="br-intro__b" d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="#fff"/>
+            <circle class="br-intro__circle" cx="49" cy="49" r="10.5" fill="#22D3EE" stroke="#fff" stroke-width="2.6"/>
+            <path class="br-intro__check" d="M44.4 49.4l3.1 3.1 5.8-6.2" fill="none" stroke="#0B1233" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </div>
+      <div class="br-intro__word" aria-hidden="true">
+        <span>B</span><span>r</span><span>i</span><span>e</span><span>f</span><span>R</span><span>e</span><span>a</span><span>d</span><span>y</span>
+      </div>
+      <div class="br-intro__tag">Messy request in. Clear, scoped brief out.</div>
+      <div class="br-intro__bar"><span></span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('br-intro');
+      if (!el) return;
+      document.body.classList.add('intro-lock');
+      setTimeout(function () {
+        document.body.classList.remove('intro-lock');
+        el.classList.add('is-done');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 80);
+      }, 1500);
+    })();
+  </script>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="toast-check" aria-hidden="true">&#10003;</span>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <div id="app-shell" class="app-shell" data-open="false">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="app-sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <a href="#home" data-nav="home" class="row" aria-label="BriefReady home" style="gap:11px">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+              <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+              <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">BriefReady</span>
+            <span class="brand-tag">Clarity studio</span>
+          </span>
+        </a>
+        <button id="sidebar-close-btn" type="button" class="sidebar-close" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <p class="sidebar-label">Workspace</p>
+        <button type="button" class="nav-link is-active" data-nav="home" aria-current="page" title="Home">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9.75V20.25h4.5v-5.25h4.5v5.25h4.5V9.75"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="workspace" title="Workspace">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0117.25 21H5.25A2.25 2.25 0 013 18.75V6.75A2.25 2.25 0 015.25 4.5h5.25"/></svg>
+          <span>Workspace</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="projects" title="Projects">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.5A2.25 2.25 0 014.5 5.25h4.19a2.25 2.25 0 011.59.66l1.06 1.06a2.25 2.25 0 001.59.66h5.32A2.25 2.25 0 0121.75 9.9v8.85A2.25 2.25 0 0119.5 21H4.5A2.25 2.25 0 012.25 18.75V7.5z"/></svg>
+          <span>Projects</span>
+          <span id="sidebar-project-count" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="scope" title="Scope Studio">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h10.5M3.75 17.25h6.75M17.25 15l3 3m0 0l-3 3m3-3h-6"/></svg>
+          <span>Scope Studio</span>
+        </button>
+
+        <p class="sidebar-label">Account</p>
+        <button type="button" class="nav-link" data-nav="settings" title="Settings">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+          <span>Settings</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="profile" title="Profile">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"/></svg>
+          <span>Profile</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-version">
+        <strong>BriefReady v1.8.2</strong>
+        <span class="meta"><span class="dot"></span><span id="sidebar-sync">Checking sync&hellip;</span></span>
+      </div>
+
+      <button type="button" class="sidebar-user" data-nav="profile" title="Your profile">
+        <span id="sidebar-avatar" class="avatar">B</span>
+        <span class="sidebar-user-info">
+          <span id="sidebar-username" class="sidebar-user-name">Account</span>
+          <span class="sidebar-user-sync" id="sidebar-user-sync">Not signed in</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-left:auto;opacity:.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-header">
+        <div class="topbar">
+          <div class="topbar-left">
+            <button id="sidebar-toggle" type="button" class="icon-btn" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+              </svg>
+            </button>
+            <a class="topbar-brand" href="#home" data-nav="home" aria-label="BriefReady home">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+                  <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+                  <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="brand-lockup">
+                <span class="brand-name">BriefReady</span>
+                <span class="brand-tag">Clarity Studio</span>
+              </span>
+            </a>
+            <div class="topbar-page">
+              <p id="view-eyebrow" class="eyebrow">Overview</p>
+              <h1 id="view-title">Home</h1>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <div class="segmented mode-switch" role="group" aria-label="Analysis mode">
+              <button id="mode-standard-btn" type="button" aria-pressed="true" class="is-active" title="Standard brief">
+                <span class="mode-label">Standard</span>
+              </button>
+              <button id="mode-revision-btn" type="button" aria-pressed="false" disabled title="Follow-up / revision">
+                <span class="mode-label">Follow-up</span>
+              </button>
+            </div>
+
+            <div class="doc-actions row" style="gap:4px">
+              <button id="copy-client-msg-btn" type="button" class="btn btn-soft btn-sm" title="Compose a client message">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12c0 3.314-4.03 6-9 6-1.05 0-2.06-.15-3-.42L4.5 19.5l1.06-3.18C4.02 15.02 3 13.6 3 12c0-3.314 4.03-6 9-6s9 2.686 9 6z"/></svg>
+                <span>Client Message</span>
+              </button>
+              <button id="copy-handoff-btn" type="button" class="btn btn-soft btn-sm" title="Preview kickoff handoff">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8M8 11h8m-8 4h4m-8 6.75h12A2.25 2.25 0 0018.25 19.5V4.5A2.25 2.25 0 0016 2.25H8A2.25 2.25 0 005.75 4.5v15A2.25 2.25 0 008 21.75z"/></svg>
+                <span>Kickoff Handoff</span>
+              </button>
+              <button id="export-agreement-btn" type="button" class="btn btn-soft btn-sm" title="Client scope agreement / summary">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M6.75 3.75h10.5A2.25 2.25 0 0119.5 6v12.75A2.25 2.25 0 0117.25 21H6.75a2.25 2.25 0 01-2.25-2.25V6a2.25 2.25 0 012.25-2.25z"/></svg>
+                <span>Scope Agreement</span>
+              </button>
+              <button id="download-md-btn" type="button" class="btn btn-soft btn-sm" title="Download markdown">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Download Markdown</span>
+              </button>
+              <button id="copy-full-btn" type="button" class="btn btn-primary btn-sm" title="Copy the full brief">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                <span>Copy Brief</span>
+              </button>
+              <button id="share-btn" type="button" class="btn btn-soft btn-sm" title="Publish a client review link">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0-12.814a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0 12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>
+                <span>Share</span>
+              </button>
+            </div>
+
+            <span id="sync-indicator" class="sync-pill hidden">
+              <span id="sync-dot" class="dot"></span>
+              <span id="sync-text">Not signed in</span>
+            </span>
+
+            <button id="auth-open-btn" type="button" class="btn btn-soft btn-sm hidden" aria-label="Sign in">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"/></svg>
+              <span>Sign in</span>
+            </button>
+            <button id="auth-account-btn" type="button" class="btn btn-soft btn-sm hidden" aria-label="Open account menu">
+              <span id="account-initial" class="avatar sm" style="width:22px;height:22px;flex-basis:22px;border-radius:6px;font-size:10px">B</span>
+              <span id="auth-account-email" style="max-width:110px;overflow:hidden;text-overflow:ellipsis">Account</span>
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:12px;height:12px"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="overview-bar">
+          <div class="overview-title">
+            <h2>Projects Overview</h2>
+          </div>
+          <div class="filters" id="overview-filters" role="group" aria-label="Filter projects">
+            <button type="button" class="filter-chip is-active" data-filter="all">All</button>
+            <button type="button" class="filter-chip" data-filter="progress">In Progress</button>
+            <button type="button" class="filter-chip" data-filter="review">Needs Review</button>
+            <button type="button" class="filter-chip" data-filter="handed">Handed Off</button>
+            <button type="button" class="filter-chip" data-filter="archived">Archived</button>
+          </div>
+          <label class="search-box" for="global-search">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input id="global-search" type="search" placeholder="Search briefs, clients, domains&hellip;" autocomplete="off" aria-label="Search saved briefs" />
+          </label>
+          <button id="topbar-new-btn" type="button" class="btn btn-primary btn-sm new-brief-btn" style="display:none">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>New Brief</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main-inner">
+
+        <!-- ================= HOME ================= -->
+        <section id="view-home" class="view hidden" data-view="home">
+          <div class="home-hero reveal">
+            <span class="hero-glow" aria-hidden="true"></span>
+            <div class="hero-copy">
+              <span class="hero-kicker"><span class="dot"></span><span id="home-date">Today</span></span>
+              <h1 class="home-title">Welcome back, <span id="home-username">there</span> <span class="wave" aria-hidden="true">&#128075;</span></h1>
+              <p class="home-sub">
+                Here&rsquo;s what&rsquo;s happening with your briefs today &mdash; you&rsquo;re
+                <strong><span id="home-clarity-inline">0%</span> on average clarity</strong> across saved briefs.
+              </p>
+            </div>
+            <div class="hero-create">
+              <div class="hero-create-top">
+                <span class="create-mark" aria-hidden="true">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                </span>
+                <div>
+                  <h2>Create New Brief</h2>
+                  <p>Start from a raw idea &rarr; get a realistic project brief in minutes.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-lg btn-block" data-action="new-brief">
+                Create New Brief
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <article class="stat-card reveal" style="--i:1">
+              <div class="stat-top">
+                <span class="stat-ico blue" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm9 9l-9 4.5L3 12m18 4.5L12 21l-9-4.5"/></svg></span>
+                <span class="stat-label">Total Briefs</span>
+              </div>
+              <div class="stat-value" id="home-stat-projects">0</div>
+              <div class="stat-foot" id="home-stat-projects-foot">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H8m9 0v9"/></svg>
+                <span>0 this week</span>
+              </div>
+            </article>
+
+            <article class="stat-card reveal" style="--i:2">
+              <div class="stat-top">
+                <span class="stat-ico green" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0-13.5v4.5l3 1.8"/></svg></span>
+                <span class="stat-label">Avg Clarity</span>
+              </div>
+              <div class="stat-value"><span id="home-stat-clarity">0</span><small> /100 &middot; <span id="home-stat-clarity-band">No data</span></small></div>
+              <div class="stat-foot neutral" id="home-stat-clarity-foot">Across all saved briefs</div>
+            </article>
+
+            <article class="stat-card reveal" style="--i:3">
+              <div class="stat-top">
+                <span class="stat-ico purple" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg></span>
+                <span class="stat-label">Handed Off</span>
+              </div>
+              <div class="stat-value" id="home-stat-handoff">0</div>
+              <div class="stat-foot neutral" id="home-stat-handoff-foot">This month &bull; +0</div>
+            </article>
+
+            <article class="stat-card reveal" style="--i:4">
+              <div class="stat-top">
+                <span class="stat-ico amber" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519A3 3 0 1112 12.75v1.5m0 3.75h.008M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+                <span class="stat-label">Pending Questions</span>
+              </div>
+              <div class="stat-value" id="home-stat-questions">0</div>
+              <div class="stat-foot amber" id="home-stat-questions-foot">Needs attention</div>
+            </article>
+          </div>
+
+          <div class="home-grid">
+            <section class="panel panel-pad reveal" style="--i:5" aria-label="Recent projects">
+              <div class="panel-head">
+                <div class="head-copy">
+                  <h2>Recent Projects</h2>
+                  <p>Your most recent briefs &bull; <a href="#projects" data-nav="projects">View all &rarr;</a></p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-nav="projects">Open
+                  <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6-6m6 6l-6 6"/></svg>
+                </button>
+              </div>
+              <div id="home-recent" class="recent-list"></div>
+            </section>
+
+            <aside class="home-side">
+              <section class="panel panel-pad reveal" style="--i:6" aria-label="Quick actions">
+                <div class="panel-head">
+                  <div class="head-copy">
+                    <h2>Quick Actions &amp; Activity</h2>
+                    <p>What you can do next</p>
+                  </div>
+                </div>
+                <p class="eyebrow" style="margin-bottom:7px">Quick Actions</p>
+                <div class="quick-actions">
+                  <button type="button" id="quick-message-btn" class="qa-btn blue-outline">
+                    <span class="qa-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12c0 3.314-4.03 6-9 6-1.05 0-2.06-.15-3-.42L4.5 19.5l1.06-3.18C4.02 15.02 3 13.6 3 12c0-3.314 4.03-6 9-6s9 2.686 9 6z"/></svg></span>
+                    <span>Generate Client Message</span>
+                    <span class="qa-arrow" aria-hidden="true">&rarr;</span>
+                  </button>
+                  <button type="button" id="quick-questions-btn" class="qa-btn amber-outline">
+                    <span class="qa-ico amber" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5M8.25 12h7.5m-7.5 5.25h4.5M4.5 4.5h15v15h-15z"/></svg></span>
+                    <span>Review Pending Questions (<span id="quick-questions-count">0</span>)</span>
+                    <span class="qa-arrow" aria-hidden="true">&rarr;</span>
+                  </button>
+                  <button type="button" id="quick-export-btn" class="qa-btn green-outline">
+                    <span class="qa-ico green" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg></span>
+                    <span>Export Latest Brief</span>
+                    <span class="qa-arrow" aria-hidden="true">&rarr;</span>
+                  </button>
+                </div>
+
+                <div class="panel-head" style="margin-top:18px;margin-bottom:8px">
+                  <div class="head-copy"><h3 style="font-size:15px">Recent Activity</h3></div>
+                </div>
+                <div id="home-activity" class="activity-list"></div>
+                <div class="tip-box" style="margin-top:13px">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
+                  <span id="home-tip"><b>Tip:</b> Paste a raw client request to generate your first brief.</span>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ================= WORKSPACE ================= -->
+        <section id="view-workspace" class="view hidden" data-view="workspace">
+          <div class="view-head">
+            <div>
+              <h1>Workspace</h1>
+            </div>
+            <div class="row wrap" style="gap:8px">
+              <button type="button" id="workspace-new-btn" class="btn btn-primary btn-sm">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                <span>New Brief</span>
+              </button>
+              <button type="button" id="print-brief-btn" class="btn btn-soft btn-sm">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.83l7.79-7.79a2.12 2.12 0 013 3l-7.79 7.79m-3-3H4.5a1.5 1.5 0 00-1.5 1.5v4.5A1.5 1.5 0 004.5 21h4.5a1.5 1.5 0 001.5-1.5v-1.72m-3-3l3 3m6.75-13.5h3.75v3.75" /></svg>
+                <span>Print / PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <nav id="workspace-nav" class="ws-nav" aria-label="Workspace sections">
+            <span class="ws-nav-label">Jump to</span>
+            <div class="ws-nav-scroll">
+              <button type="button" class="ws-nav-chip is-blue" data-ws-target="request-card" aria-current="true">
+                <span class="ws-nav-dot"></span>Request
+              </button>
+              <button type="button" class="ws-nav-chip is-violet" data-ws-target="output-grid">
+                <span class="ws-nav-dot"></span>Brief
+              </button>
+              <button type="button" class="ws-nav-chip is-indigo" data-ws-target="revision-guardrail">
+                <span class="ws-nav-dot"></span>Revisions
+              </button>
+              <button type="button" class="ws-nav-chip is-amber" data-ws-target="card-checklist">
+                <span class="ws-nav-dot"></span>Deliverables
+              </button>
+              <button type="button" class="ws-nav-chip is-rose" data-ws-target="card-questions">
+                <span class="ws-nav-dot"></span>Questions
+              </button>
+              <button type="button" class="ws-nav-chip is-blue" data-ws-target="share-panel">
+                <span class="ws-nav-dot"></span>Approval link
+              </button>
+              <button type="button" class="ws-nav-chip is-green" data-ws-target="client-review-panel">
+                <span class="ws-nav-dot"></span>Client sign-off
+              </button>
+              <button type="button" class="ws-nav-chip is-slate" data-ws-target="saved-projects">
+                <span class="ws-nav-dot"></span>Saved briefs
+              </button>
+              <button type="button" class="ws-nav-chip is-indigo" data-ws-action="scope">
+                <span class="ws-nav-dot"></span>Scope Studio
+              </button>
+            </div>
+          </nav>
+
+          <p id="service-banner" role="status" class="hidden ws-inline-error" style="margin-bottom:14px"></p>
+
+          <section id="request-card" class="ws-hero reveal" aria-label="Client request and clarity">
+            <div class="ws-input">
+              <div class="ws-block-head">
+                <div>
+                  <p class="eyebrow">Input &amp; clarity</p>
+                  <h2 id="input-heading">Raw Client Request</h2>
+                  <p class="sub">Start from a WhatsApp message, an email, or a half-formed idea.</p>
+                </div>
+                <span class="chip gray"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg> AI scoped</span>
+              </div>
+
+              <p id="mode-hint" class="ws-mode-hint hidden">
+                <strong>Follow-up mode.</strong> Paste the client&rsquo;s latest update. The open brief stays the source of truth and we show exactly what changed.
+              </p>
+
+              <div class="preset-block" aria-label="Scope preset">
+                <div class="preset-head">
+                  <div class="preset-heading">
+                    <span class="preset-kicker">Scope Studio</span>
+                    <span class="preset-label">Start from a scope preset</span>
+                  </div>
+                  <span class="preset-hint">Optional scaffolding — your raw request stays the source of truth.</span>
+                </div>
+                <div class="preset-row" id="preset-row" role="group" aria-label="Choose a scope preset">
+                  <button type="button" class="preset-chip is-blue" data-preset="web-app" aria-pressed="false">
+                    <span class="preset-ico" aria-hidden="true">◈</span>
+                    <span class="preset-copy">
+                      <span class="preset-title">Web App / MVP</span>
+                      <span class="preset-desc">Core flows, roles &amp; launch build</span>
+                    </span>
+                    <span class="preset-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="preset-chip is-violet" data-preset="landing" aria-pressed="false">
+                    <span class="preset-ico" aria-hidden="true">◇</span>
+                    <span class="preset-copy">
+                      <span class="preset-title">Landing Page</span>
+                      <span class="preset-desc">One focused page &amp; conversion flow</span>
+                    </span>
+                    <span class="preset-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="preset-chip is-green" data-preset="mobile" aria-pressed="false">
+                    <span class="preset-ico" aria-hidden="true">▣</span>
+                    <span class="preset-copy">
+                      <span class="preset-title">Mobile App</span>
+                      <span class="preset-desc">iOS / Android scope &amp; release</span>
+                    </span>
+                    <span class="preset-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="preset-chip is-amber" data-preset="design-sprint" aria-pressed="false">
+                    <span class="preset-ico" aria-hidden="true">✦</span>
+                    <span class="preset-copy">
+                      <span class="preset-title">UI / Design Sprint</span>
+                      <span class="preset-desc">Flows, screens, prototype &amp; handoff</span>
+                    </span>
+                    <span class="preset-check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+                <div id="preset-kit" class="preset-kit hidden" aria-live="polite"></div>
+              </div>
+
+              <div class="editor-shell">
+                <div id="scan-container"></div>
+                <button id="voice-open-btn" type="button" class="voice-fab" aria-haspopup="dialog" aria-controls="voice-modal" title="Voice &amp; transcript" aria-label="Open voice and transcript studio">
+                  <span class="voice-fab-ping" aria-hidden="true"></span>
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                  <span class="voice-fab-label">Voice</span>
+                </button>
+                <label for="request-input" class="sr-only">Project request text</label>
+                <textarea id="request-input" rows="6" maxlength="20000" placeholder="Project idea or request&hellip;"></textarea>
+                <div class="editor-foot">
+                  <div class="editor-tools">
+                    <button id="paste-btn" type="button" class="btn btn-ghost btn-sm">
+                      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                      <span>Paste</span>
+                    </button>
+                    <button id="clear-btn" type="button" class="btn btn-ghost btn-sm">
+                      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      <span>Clear</span>
+                    </button>
+                    <button id="cycle-samples-btn" type="button" class="btn btn-ghost btn-sm">
+                      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                      <span>Samples</span>
+                    </button>
+                  </div>
+                  <div class="editor-meta">
+                    <span class="kbd">Ctrl</span><span class="kbd">&#8629;</span>
+                    <span id="char-count">0 / 20,000</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="context-wrap">
+                <button id="toggle-context-btn" type="button" class="context-toggle-btn" aria-expanded="false" aria-controls="context-fields">
+                  <span id="context-chevron" class="context-chevron" aria-hidden="true">&#9656;</span>
+                  <span class="context-toggle-copy">
+                    <strong>Optional scope context</strong>
+                    <small>Add title, audience, timeline, budget &amp; platform</small>
+                  </span>
+                  <span class="context-optional-chip">Optional</span>
+                </button>
+                <div id="context-fields" class="context-fields hidden">
+                  <label class="context-field" for="meta-title">
+                    <span>Project title</span>
+                    <input id="meta-title" type="text" class="input" aria-label="Project title" placeholder="Project title" />
+                  </label>
+                  <label class="context-field" for="meta-audience">
+                    <span>Target audience</span>
+                    <input id="meta-audience" type="text" class="input" aria-label="Target audience" placeholder="Target audience" />
+                  </label>
+                  <div class="context-meta-group">
+                    <p class="context-group-label">Timeline, budget &amp; platform</p>
+                    <div class="meta-chip-row" aria-label="Project context">
+                      <label class="meta-chip" title="Timeline">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+                        <span>Timeline</span>
+                        <input id="meta-timeline" type="text" placeholder="6 weeks" aria-label="Timeline" />
+                      </label>
+                      <label class="meta-chip" title="Budget">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Budget</span>
+                        <input id="meta-budget" type="text" placeholder="$18k" aria-label="Budget" />
+                      </label>
+                      <label class="meta-chip" title="Platform or domain">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 9c2.5-2.4 4-5.6 4-9s-1.5-6.6-4-9c-2.5 2.4-4 5.6-4 9s1.5 6.6 4 9zM3.6 9h16.8M3.6 15h16.8"/></svg>
+                        <span>Platform</span>
+                        <input id="meta-domain" type="text" placeholder="Website" aria-label="Platform or domain" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p id="input-error" role="alert" class="ws-inline-error hidden"></p>
+
+              <div class="ws-actions">
+                <button id="analyse-btn" type="button" class="btn btn-primary btn-lg">
+                  <svg id="analyse-spinner" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="animation:spin 0.8s linear infinite">
+                    <circle opacity=".25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path opacity=".8" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                  </svg>
+                  <span id="analyse-label">Analyse &amp; Update</span>
+                  <span id="analyse-timer" class="hidden" style="font-size:10px;opacity:.7">0.0s</span>
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6-6m6 6l-6 6"/></svg>
+                </button>
+                <span class="version-badge">Version <b id="active-version-pill">v1</b></span>
+                <button id="simulate-reply-btn" type="button" class="btn btn-soft btn-sm ghost-link">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10.5h8M8 14h5m-9 6.75h16.5A2.25 2.25 0 0022.75 18V6A2.25 2.25 0 0020.5 3.75H3.5A2.25 2.25 0 001.25 6v12a2.25 2.25 0 002.25 2.25z"/></svg>
+                  Simulate Client Reply
+                </button>
+              </div>
+
+            </div>
+
+            <div id="samples-panel" class="ws-samples" aria-label="Try a client scenario">
+              <div class="ws-samples-head">
+                <p class="eyebrow">Try a client scenario</p>
+                <span class="ws-samples-hint">One tap loads a realistic request you can edit.</span>
+              </div>
+              <div class="ws-samples-row">
+                <button type="button" data-scenario="whatsapp" class="scenario-btn mini-btn">Vague WhatsApp Client</button>
+                <button type="button" data-scenario="scopeCreep" class="scenario-btn mini-btn">Mid-Project Scope Creep</button>
+                <button type="button" data-scenario="detailedSpec" class="scenario-btn mini-btn">Detailed Spec</button>
+                <button type="button" data-sample="Build a modern website quickly — e.g. portfolio site with pricing, contact form, and blog. Target audience: freelancers and small businesses wanting fast, clean design." class="sample-btn mini-btn">Vague Website</button>
+                <button type="button" data-sample="Build an iOS and Android fitness app with user login, workout tracker, and push notifications in 6 weeks." class="sample-btn mini-btn">Mobile App</button>
+                <button type="button" data-sample="Need an e-commerce store with 5 pages, product gallery, and Stripe checkout by next Friday. Make it look clean." class="sample-btn mini-btn">E-Commerce</button>
+                <button type="button" data-sample="Create an AI customer support chatbot for our SaaS dashboard with analytics charts. Keep it simple and affordable." class="sample-btn mini-btn">AI / SaaS</button>
+                <button type="button" data-sample="Redesign our Figma UI/UX portfolio and landing page soon so it looks professional." class="sample-btn mini-btn">UI/UX Redesign</button>
+              </div>
+            </div>
+
+            <aside class="ws-clarity" aria-label="Clarity score">
+              <div class="clarity-head">
+                <h3>Clarity Score</h3>
+                <span id="clarity-score-label" class="chip green" aria-live="polite">Low clarity</span>
+              </div>
+              <div class="score-line">
+                <span id="clarity-score-number" class="score-big">0</span>
+                <span class="score-denom">/100</span>
+              </div>
+              <p id="clarity-band-desc" class="score-copy">Enter a request to evaluate scope clarity.</p>
+              <div class="clarity-meter-wrap">
+                <div class="meter" style="height:7px"><span id="clarity-bar"></span></div>
+                <div class="clarity-meter-labels"><span>Ambiguous</span><span>Scope locked</span></div>
+              </div>
+
+              <div class="metric-tiles" aria-label="Clarity breakdown">
+                <div class="metric-tile">
+                  <div class="mt-top"><span>Scope</span><b id="tile-scope">0%</b></div>
+                  <div class="meter green"><span id="tile-scope-bar"></span></div>
+                </div>
+                <div class="metric-tile">
+                  <div class="mt-top"><span>Ambiguity</span><b id="tile-ambiguity">0%</b></div>
+                  <div class="meter amber"><span id="tile-ambiguity-bar"></span></div>
+                </div>
+                <div class="metric-tile">
+                  <div class="mt-top"><span>Completeness</span><b id="tile-completeness">0%</b></div>
+                  <div class="meter blue"><span id="tile-completeness-bar"></span></div>
+                </div>
+                <div class="metric-tile">
+                  <div class="mt-top"><span>Risks</span><b id="tile-risks">0%</b></div>
+                  <div class="meter purple"><span id="tile-risks-bar"></span></div>
+                </div>
+              </div>
+
+              <div id="clarity-breakdown" class="clarity-breakdown"></div>
+
+              <div class="clarity-foot">
+                <button id="reset-clarity-btn" type="button" class="btn-link hidden" style="font-size:10px">Reset to AI score</button>
+                <span class="updated" id="clarity-updated">Not analysed yet</span>
+              </div>
+            </aside>
+          </section>
+
+          <div id="active-toolbar" class="brief-toolbar hidden">
+            <div class="tb-row">
+              <div class="tb-left">
+                <input id="active-project-title" type="text" class="brief-title-input" aria-label="Project title" placeholder="Untitled brief" />
+                <select id="active-project-status" class="select tb-status-select" aria-label="Project workflow status">
+                  <option value="Draft">Draft</option>
+                  <option value="Questions Sent">Questions Sent</option>
+                  <option value="Client Approved">Client Approved</option>
+                  <option value="Revised">Revised</option>
+                  <option value="Archived">Archived</option>
+                </select>
+                <span id="footer-status-badge" class="status-pill blue">Draft</span>
+              </div>
+              <div class="tb-right">
+                <button id="undo-btn" type="button" disabled class="btn btn-soft btn-sm" title="Undo">&#8630; Undo</button>
+                <button id="redo-btn" type="button" disabled class="btn btn-soft btn-sm" title="Redo">Redo &#8631;</button>
+                <button id="duplicate-rev-btn" type="button" class="btn btn-soft btn-sm">Save revision</button>
+              </div>
+            </div>
+            <div class="tb-row">
+              <div id="revision-pills" class="revision-pills"></div>
+              <div class="brief-summary-line">
+                <span id="summary-stats">0 confirmed &bull; 0 missing &bull; 0 questions</span>
+              </div>
+            </div>
+            <div class="tb-row" style="border-top:1px solid var(--line);padding-top:8px">
+              <nav aria-label="Brief section quick jump" class="section-jump">
+                <a href="#card-confirmed">Confirmed</a>
+                <a href="#card-unclear">Unclear</a>
+                <a href="#card-missing">Missing</a>
+                <a href="#card-quotes">Quotes</a>
+                <a href="#card-checklist">Checklist</a>
+                <a href="#card-questions">Questions</a>
+              </nav>
+            </div>
+          </div>
+
+          <div id="revision-summary-panel" class="revision-panel hidden">
+            <div class="rev-head">
+              <h3>Scope revision impact</h3>
+              <span id="revision-clarity-badge" class="chip purple"></span>
+            </div>
+            <div class="revision-grid">
+              <div class="revision-col">
+                <h4>Scope changes</h4>
+                <ul id="rev-creep-list"></ul>
+              </div>
+              <div class="revision-col">
+                <h4>Preserved scope</h4>
+                <ul id="rev-unchanged-list"></ul>
+              </div>
+              <div class="revision-col">
+                <h4>Impact notes</h4>
+                <ul id="rev-impact-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <section id="revision-guardrail" class="panel panel-pad guardrail-panel hidden" aria-label="Revision diff and scope guardrail">
+            <div class="guardrail-head">
+              <div class="head-copy">
+                <p class="eyebrow">Revision diff &amp; scope guardrail</p>
+                <h2>Compare versions and flag scope creep</h2>
+                <p class="sub">See exactly what changed between snapshots. Classify each change as included in scope, a potential change order, or a resolved gap, with an optional timeline or estimate note.</p>
+              </div>
+              <div class="guardrail-pickers">
+                <label for="diff-from-select">From<select id="diff-from-select" class="select" aria-label="Compare from version"></select></label>
+                <span class="diff-arrow" aria-hidden="true">→</span>
+                <label for="diff-to-select">To<select id="diff-to-select" class="select" aria-label="Compare to version"></select></label>
+              </div>
+            </div>
+            <div id="guardrail-summary" class="guardrail-summary" aria-live="polite"></div>
+            <div id="guardrail-body" class="guardrail-body"></div>
+          </section>
+
+          <div id="empty-state" class="empty-panel" style="margin-top:18px">
+            <span class="empty-ico" aria-hidden="true">&#10022;</span>
+            <h3>Your first brief starts here</h3>
+            <p>Paste a client request above and BriefReady will build the six sections, show the gaps, and draft the questions that close them.</p>
+            <button type="button" class="btn btn-soft btn-sm" data-action="example" style="margin-top:8px">Try a sample request</button>
+          </div>
+
+          <div id="output-grid" class="brief-grid hidden">
+            <article id="card-confirmed" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot blue"></span>
+                  <h3>Confirmed Requirements</h3>
+                  <span id="count-confirmed" class="section-count">0</span>
+                </div>
+                <div class="head-tools">
+                  <button type="button" data-add="confirmed" class="add-item-btn mini-btn blue">+ Add</button>
+                </div>
+              </div>
+              <ul id="list-confirmed" class="section-list"></ul>
+            </article>
+
+            <article id="card-unclear" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot amber"></span>
+                  <h3>Unclear Wording</h3>
+                  <span id="count-unclear" class="section-count">0</span>
+                </div>
+                <div class="head-tools">
+                  <button type="button" id="clarify-unclear-btn" class="mini-btn teal">Clarify Now</button>
+                  <button type="button" data-add="unclear" class="add-item-btn mini-btn">+ Add</button>
+                </div>
+              </div>
+              <ul id="list-unclear" class="section-list"></ul>
+            </article>
+
+            <article id="card-missing" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot purple"></span>
+                  <h3>Missing Decisions</h3>
+                  <span id="count-missing" class="section-count">0</span>
+                </div>
+                <div class="head-tools">
+                  <button type="button" data-add="missing" class="add-item-btn mini-btn">+ Add</button>
+                </div>
+              </div>
+              <ul id="list-missing" class="section-list"></ul>
+            </article>
+
+            <article id="card-quotes" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot green"></span>
+                  <h3>Relevant Quotations</h3>
+                  <span id="count-quotes" class="section-count">0</span>
+                </div>
+                <div class="head-tools"><span class="chip green" style="font-size:9px">Verbatim</span></div>
+              </div>
+              <ul id="list-quotes" class="section-list"></ul>
+            </article>
+
+            <article id="card-checklist" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot slate"></span>
+                  <h3>Deliverables Checklist</h3>
+                  <span id="checklist-progress" class="chip gray" style="font-size:9px">0/0 complete</span>
+                </div>
+                <div class="head-tools">
+                  <button type="button" data-add="checklist" class="add-item-btn mini-btn">+ Add</button>
+                </div>
+              </div>
+              <ul id="list-checklist" class="section-list"></ul>
+            </article>
+
+            <article id="card-questions" class="brief-card">
+              <div class="brief-card-head">
+                <div class="brief-card-title">
+                  <span class="section-dot rose"></span>
+                  <h3>Client Clarification Questions</h3>
+                  <span id="count-questions" class="section-count">0</span>
+                </div>
+                <div class="head-tools">
+                  <button type="button" id="copy-questions-btn" class="mini-btn rose">Copy Questions</button>
+                  <button type="button" data-add="questions" class="add-item-btn mini-btn">+ Add</button>
+                </div>
+              </div>
+              <ul id="list-questions" class="section-list numbered"></ul>
+            </article>
+          </div>
+
+          <section id="share-panel" class="panel panel-pad share-panel" aria-label="Client review link">
+            <div class="panel-head" style="margin-bottom:12px">
+              <div class="head-copy">
+                <p class="eyebrow">Client review</p>
+                <h2 style="font-size:27px">Approval portal</h2>
+                <p id="share-sub">Publish a read-only link. Your client can answer open questions and sign off the deliverables without an account.</p>
+              </div>
+              <span id="share-status" class="chip gray"><span class="dot"></span> Not published</span>
+            </div>
+            <div class="share-controls">
+              <label class="share-link-field" for="share-link">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                <input id="share-link" type="text" readonly placeholder="Publish to create a client link" aria-label="Client review link" />
+              </label>
+              <button id="share-copy" type="button" class="btn btn-soft btn-sm" disabled>Copy link</button>
+              <button id="share-open" type="button" class="btn btn-soft btn-sm" disabled>Open</button>
+              <button id="share-publish" type="button" class="btn btn-primary btn-sm">Publish link</button>
+              <button id="share-refresh" type="button" class="btn btn-soft btn-sm hidden">Check response</button>
+            </div>
+            <div id="share-response" class="share-response hidden">
+              <div class="share-response-head">
+                <div>
+                  <strong id="share-response-title">Client response received</strong>
+                  <span id="share-response-time" class="tiny"></span>
+                </div>
+                <span id="share-response-chip" class="chip green">Approved</span>
+              </div>
+              <div id="share-response-body" class="share-response-body"></div>
+              <div class="row wrap" style="gap:8px;margin-top:12px">
+                <button id="share-apply" type="button" class="btn btn-primary btn-sm">Apply response &amp; create v2</button>
+                <button id="share-revoke" type="button" class="btn btn-soft btn-sm">Revoke link</button>
+              </div>
+            </div>
+            <div id="share-history" class="share-history hidden"></div>
+          </section>
+
+          <section id="client-review-panel" class="panel panel-pad client-review-panel hidden" aria-label="Client clarification and sign-off">
+            <div class="panel-head client-panel-head">
+              <div class="head-copy">
+                <p class="eyebrow">Client clarification &amp; sign-off</p>
+                <h2>Collect client answers and approvals</h2>
+                <p class="sub">Open a clean client view with only the open questions and deliverables — internal notes, raw request and scoring stay hidden. Simulate or load a response code, then import it into the brief.</p>
+              </div>
+              <span id="client-review-status" class="chip gray"><span class="dot"></span> No responses yet</span>
+            </div>
+            <div class="client-actions">
+              <button type="button" id="client-view-btn" class="btn btn-primary btn-sm">Open client view</button>
+              <button type="button" id="client-import-btn" class="btn btn-green btn-sm" disabled>Import Client Responses</button>
+              <button type="button" id="client-summary-btn" class="btn btn-soft btn-sm">Sign-off summary</button>
+              <button type="button" id="client-agreement-btn" class="btn btn-soft btn-sm">Client Scope Agreement</button>
+            </div>
+            <div id="client-review-summary" class="client-review-summary"></div>
+            <details class="client-share-details">
+              <summary>Response code, shareable state link &amp; structured payload</summary>
+              <div class="client-share-grid">
+                <div class="client-share-col">
+                  <p class="tiny">Send these to the client or paste a code/link they return. State links encode the current questions, deliverables and responses so they open in client view.</p>
+                  <div class="row wrap" style="gap:8px">
+                    <button type="button" id="client-copy-code-btn" class="btn btn-soft btn-sm">Copy response code</button>
+                    <button type="button" id="client-copy-link-btn" class="btn btn-soft btn-sm">Copy state link</button>
+                    <button type="button" id="client-copy-json-btn" class="btn btn-soft btn-sm">Copy JSON payload</button>
+                  </div>
+                </div>
+                <div class="client-share-col">
+                  <label class="tiny" for="client-code-input">Load a response code or state link</label>
+                  <div class="client-code-row">
+                    <input id="client-code-input" type="text" class="input" placeholder="Paste response code or link…" autocomplete="off" />
+                    <button type="button" id="client-load-code-btn" class="btn btn-primary btn-sm">Load code</button>
+                  </div>
+                  <p id="client-code-status" class="tiny" role="status" aria-live="polite"></p>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <section id="saved-projects" class="panel panel-pad saved-panel" aria-label="Saved projects">
+            <div class="panel-head" style="margin-bottom:10px">
+              <div class="head-copy">
+                <h2 style="font-size:27px">Saved Briefs</h2>
+                <p id="cloud-status-line">Synced to your account.</p>
+              </div>
+              <div class="row" style="gap:6px">
+                <span id="history-count" class="chip gray">0</span>
+                <button type="button" id="clear-history-btn" class="mini-btn">Clear all</button>
+              </div>
+            </div>
+            <div class="saved-toolbar">
+              <label class="search-box">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                <input id="history-search" type="search" aria-label="Search saved projects" placeholder="Search saved briefs&hellip;" />
+              </label>
+              <select id="history-status-filter" class="select" aria-label="Filter projects by status">
+                <option value="all">All statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Questions Sent">Questions sent</option>
+                <option value="Client Approved">Client approved</option>
+                <option value="Revised">Revised</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+            <div id="history-list" class="saved-list"></div>
+          </section>
+
+          <section id="client-mode-panel" class="client-mode-panel" aria-label="Client view">
+            <div class="client-mode-top">
+              <div class="client-mode-brand">
+                <span class="client-brand-mark" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" fill="none">
+                    <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+                    <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+                    <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>BriefReady</strong>
+                  <span>Client clarification &amp; scope sign-off</span>
+                </div>
+              </div>
+              <div class="client-mode-top-actions">
+                <span class="chip green">Client view</span>
+                <button type="button" id="client-mode-exit" class="btn btn-soft btn-sm">Back to workspace</button>
+              </div>
+            </div>
+            <div id="client-mode-body"></div>
+          </section>
+        </section>
+
+        <!-- ================= SCOPE STUDIO ================= -->
+        <section id="view-scope" class="view hidden" data-view="scope">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Scope studio</p>
+              <h1>Simulate the work before you sell it</h1>
+              <p class="sub">Toggle optional features to see the real impact on timeline and budget, group deliverables into phased milestones, then export a client-ready proposal.</p>
+            </div>
+            <div class="row wrap" style="gap:8px">
+              <span class="chip gray" id="scope-project-chip">No brief open</span>
+              <span class="chip blue" id="scope-clarity-chip">Clarity 0/100</span>
+            </div>
+          </div>
+
+          <div class="scope-layout">
+            <section class="panel panel-pad scope-builder" aria-label="Scope simulator">
+              <div class="panel-head" style="margin-bottom:14px">
+                <div class="head-copy">
+                  <h2 style="font-size:27px">Scope simulator</h2>
+                  <p>Real-time what-if toggles. Estimates update as you change the mix.</p>
+                </div>
+                <span class="chip purple" id="scope-delta-chip">Baseline</span>
+              </div>
+
+              <div class="scope-controls">
+                <label class="scope-control">
+                  <span>Team size <b id="scope-team-val">2</b></span>
+                  <input id="scope-team" type="range" min="1" max="6" step="1" value="2" />
+                </label>
+                <label class="scope-control">
+                  <span>Blended rate <b id="scope-rate-val">$1,800</b> / week</span>
+                  <input id="scope-rate" type="range" min="600" max="4000" step="100" value="1800" />
+                </label>
+                <label class="scope-control">
+                  <span>Design polish</span>
+                  <select id="scope-polish" class="select">
+                    <option value="essential">Essential</option>
+                    <option value="standard" selected>Standard</option>
+                    <option value="premium">Premium</option>
+                  </select>
+                </label>
+              </div>
+
+              <p class="eyebrow" style="margin:18px 0 8px">Optional scope</p>
+              <div id="scope-toggles" class="scope-toggles"></div>
+
+              <p class="eyebrow" style="margin:18px 0 8px">Open scope signals</p>
+              <div id="scope-signals" class="scope-signals"></div>
+            </section>
+
+            <aside class="panel panel-pad scope-summary" aria-label="Estimate">
+              <div class="panel-head" style="margin-bottom:8px">
+                <div class="head-copy">
+                  <h2 style="font-size:24px">Estimate</h2>
+                  <p>Indicative, before tax. Includes a clarity risk buffer.</p>
+                </div>
+              </div>
+              <div class="scope-estimate">
+                <div class="scope-est-main">
+                  <span>Budget range</span>
+                  <b id="scope-budget">$0</b>
+                  <small id="scope-budget-range">—</small>
+                </div>
+                <div class="scope-est-row"><span>Timeline</span><b id="scope-weeks">0 weeks</b></div>
+                <div class="scope-est-row"><span>Effort</span><b id="scope-effort">0 person-weeks</b></div>
+                <div class="scope-est-row"><span>Weekly burn</span><b id="scope-weekly">$0</b></div>
+                <div class="scope-est-row"><span>Risk buffer</span><b id="scope-risk">0%</b></div>
+              </div>
+              <div class="scope-meter-wrap">
+                <div class="meter"><span id="scope-meter"></span></div>
+                <div class="scope-meter-labels"><span>Lean</span><span>Full scope</span></div>
+              </div>
+              <p id="scope-note" class="tiny">Open a brief with deliverables to model this project.</p>
+              <div class="row wrap" style="gap:8px;margin-top:14px">
+                <button id="scope-export" type="button" class="btn btn-primary btn-sm">Export proposal PDF</button>
+                <button id="scope-save" type="button" class="btn btn-soft btn-sm">Save plan</button>
+              </div>
+            </aside>
+          </div>
+
+          <section class="panel panel-pad scope-phases-panel" aria-label="Delivery phases">
+            <div class="panel-head" style="margin-bottom:14px">
+              <div class="head-copy">
+                <h2 style="font-size:27px">Phased delivery</h2>
+                <p>Group deliverables into MVP, Beta and Launch. Each gate signs off before the next begins.</p>
+              </div>
+              <span class="chip gray" id="scope-phase-progress">0/0 signed off</span>
+            </div>
+            <div id="scope-phases" class="scope-phases"></div>
+          </section>
+
+          <section id="proposal-sheet" class="proposal-sheet" aria-hidden="true"></section>
+        </section>
+
+        <!-- ================= PROJECTS ================= -->
+        <section id="view-projects" class="view hidden" data-view="projects">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Library</p>
+              <h1>Projects</h1>
+              <p class="sub">Every brief saved to your account, newest first. Open one to keep editing, or hand it off when the scope is locked.</p>
+            </div>
+            <button type="button" id="projects-new-btn" class="btn btn-primary">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              New Brief
+            </button>
+          </div>
+
+          <div class="summary-grid" aria-label="Project summary">
+            <div class="summary-card">
+              <span class="stat-ico blue" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm9 9l-9 4.5L3 12m18 4.5L12 21l-9-4.5"/></svg></span>
+              <div><div id="projects-stat-total" class="s-val">0</div><div class="s-label">Briefs created</div></div>
+            </div>
+            <div class="summary-card">
+              <span class="stat-ico green" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0-13.5v4.5l3 1.8"/></svg></span>
+              <div><div id="projects-stat-clarity" class="s-val">0%</div><div class="s-label">Average clarity</div></div>
+            </div>
+            <div class="summary-card">
+              <span class="stat-ico amber" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+              <div><div id="projects-stat-questions" class="s-val">0</div><div class="s-label">Open questions</div></div>
+            </div>
+            <div class="summary-card">
+              <span class="stat-ico purple" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></span>
+              <div><div id="projects-stat-revisions" class="s-val">0</div><div class="s-label">Revisions saved</div></div>
+            </div>
+          </div>
+
+          <div class="panel panel-pad">
+            <div class="projects-toolbar">
+              <label class="search-box">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                <input id="projects-search" type="search" placeholder="Search title, client, domain or wording&hellip;" aria-label="Search projects" />
+              </label>
+              <select id="projects-status" class="select" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="progress">In progress</option>
+                <option value="review">Needs review</option>
+                <option value="handed">Handed off</option>
+                <option value="Draft">Draft</option>
+                <option value="Questions Sent">Questions sent</option>
+                <option value="Client Approved">Client approved</option>
+                <option value="Revised">Revised</option>
+                <option value="Archived">Archived</option>
+              </select>
+              <span id="projects-count" class="projects-count">0 projects</span>
+            </div>
+            <div id="projects-grid" class="project-grid-view"></div>
+          </div>
+        </section>
+
+        <!-- ================= SETTINGS ================= -->
+        <section id="view-settings" class="view hidden" data-view="settings">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Preferences</p>
+              <h1>Settings</h1>
+              <p class="sub">Make the workspace feel like yours. Preferences are saved on this device and synced to your account.</p>
+            </div>
+            <span class="chip green"><span class="dot green"></span> Autosave on</span>
+          </div>
+
+          <div class="settings-layout">
+            <nav class="settings-menu" id="settings-menu" aria-label="Settings sections">
+              <p class="menu-label">Settings Menu</p>
+              <button type="button" data-settings-target="settings-general" class="is-active">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+                General
+              </button>
+              <button type="button" data-settings-target="settings-account">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"/></svg>
+                Account
+              </button>
+              <button type="button" data-settings-target="settings-ai">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                AI Preferences
+              </button>
+              <button type="button" data-settings-target="settings-notifications">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+                Notifications
+              </button>
+              <button type="button" data-settings-target="settings-exports">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                Exports
+              </button>
+              <button type="button" data-settings-target="settings-appearance">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z"/></svg>
+                Appearance
+              </button>
+              <button type="button" data-settings-target="settings-danger" style="color:var(--rose-ink)">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                Danger Zone
+              </button>
+            </nav>
+
+            <div class="settings-content">
+              <section id="settings-general" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Profile</h2>
+                    <p>The identity your workspace greets you with.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"/></svg></span>
+                </div>
+                <div class="profile-summary">
+                  <span id="settings-profile-avatar" class="avatar lg" style="width:58px;height:58px;flex-basis:58px;border-radius:17px;font-size:21px">B</span>
+                  <div>
+                    <div class="ps-name" id="settings-profile-name">Account</div>
+                    <div class="ps-mail" id="settings-profile-email">Signed in to BriefReady</div>
+                  </div>
+                  <div class="ps-actions">
+                    <button type="button" id="settings-edit-profile" class="btn btn-soft btn-sm">Edit Profile</button>
+                  </div>
+                </div>
+                <div class="profile-mini-grid">
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Personal info</strong><button type="button" class="pm-edit" data-profile-edit>Edit</button></div>
+                    <p id="settings-profile-personal">Name, role and how you appear across the workspace.</p>
+                  </div>
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Workspace defaults</strong><span class="chip gray" style="font-size:9px" id="settings-plan-chip">Personal</span></div>
+                    <p>Six-section briefs, revision tracking and explainable clarity scoring.</p>
+                  </div>
+                </div>
+              </section>
+
+              <section id="settings-workspace" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Workspace Defaults</h2>
+                    <p>How new briefs start and when clarity counts as ready.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg></span>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Default Clarity Threshold</strong>
+                    <span>Briefs at or above this score are marked ready for scope lock.</span>
+                  </div>
+                  <div class="control" style="min-width:260px">
+                    <div class="threshold-line">
+                      <input id="settings-clarity-threshold" class="range" type="range" min="40" max="95" step="1" value="78" aria-label="Default clarity threshold" />
+                      <span class="threshold-value"><span id="settings-threshold-value">78</span><small>/100</small></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Default analysis mode</strong>
+                    <span>Follow-up mode needs an open brief and compares a new client update against it.</span>
+                  </div>
+                  <div class="control">
+                    <select id="settings-default-mode" class="select" style="min-width:180px" aria-label="Default analysis mode">
+                      <option value="standard">Standard brief</option>
+                      <option value="revision">Follow-up / revision</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Local cache</strong>
+                    <span>Projects live in your account. The on-device cache only speeds up loading.</span>
+                  </div>
+                  <div class="control"><button type="button" id="settings-reset-cache" class="btn btn-soft btn-sm">Reset cache</button></div>
+                </div>
+              </section>
+
+              <section id="settings-account" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Account</h2>
+                    <p>Your sign-in method and workspace identity.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+                </div>
+                <div class="profile-mini-grid" style="margin-top:0">
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Username</strong></div>
+                    <p id="settings-account-username">—</p>
+                  </div>
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Sign-in</strong></div>
+                    <p id="settings-account-method">Username &amp; password</p>
+                  </div>
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Member since</strong></div>
+                    <p id="settings-account-created">—</p>
+                  </div>
+                  <div class="profile-mini">
+                    <div class="pm-top"><strong>Saved projects</strong></div>
+                    <p><span id="settings-account-projects">0</span> briefs in this workspace</p>
+                  </div>
+                </div>
+                <div class="setting-row" style="margin-top:6px">
+                  <div class="copy">
+                    <strong>Password</strong>
+                    <span>Change the password used to sign in on this and other devices.</span>
+                  </div>
+                  <div class="control"><button type="button" id="settings-change-password" class="btn btn-soft btn-sm">Change password</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Connected account</strong>
+                    <span id="settings-connected-copy">Sign in with Google to link your identity.</span>
+                  </div>
+                  <div class="control"><span id="settings-connected-badge" class="chip gray">Not linked</span></div>
+                </div>
+              </section>
+
+              <section id="settings-ai" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>AI Preferences</h2>
+                    <p>Set the voice of your client messages and how the model behaves.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg></span>
+                </div>
+
+                <div class="setting-row" style="border-top:0;padding-top:0">
+                  <div class="copy">
+                    <strong>AI Tone</strong>
+                    <span>Applied to generated client messages and clarification questions.</span>
+                  </div>
+                  <div class="control">
+                    <div class="tone-pills" role="group" aria-label="AI tone">
+                      <button type="button" class="tone-pill is-active" data-tone="Professional">Professional</button>
+                      <button type="button" class="tone-pill" data-tone="Friendly">Friendly</button>
+                      <button type="button" class="tone-pill" data-tone="Concise">Concise</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Model Behavior</strong>
+                    <span>Ask a short clarifying question before assuming missing scope. Turn off for faster, more opinionated briefs.</span>
+                  </div>
+                  <div class="control">
+                    <label class="switch"><input id="settings-model-behavior" type="checkbox" checked aria-label="Ask before assuming" /><span></span></label>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy">
+                    <strong>Analysis language</strong>
+                    <span>The model writes briefs in this language. Interface labels stay in English.</span>
+                  </div>
+                  <div class="control">
+                    <select id="settings-language" class="select" style="min-width:180px" aria-label="Analysis language">
+                      <option value="en">English (US)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="es">Español</option>
+                      <option value="fr">Français</option>
+                      <option value="de">Deutsch</option>
+                      <option value="hi">हिन्दी</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <section id="settings-notifications" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Notifications</h2>
+                    <p>Choose what reaches you, and what travels with your exports.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg></span>
+                </div>
+
+                <div class="setting-row" style="border-top:0;padding-top:0">
+                  <div class="copy"><strong>Clarity milestones</strong><span>Notify me when a brief clears the clarity threshold.</span></div>
+                  <div class="control"><label class="switch"><input id="notif-clarity" type="checkbox" checked aria-label="Clarity milestone notifications" /><span></span></label></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Client replies</strong><span>Notify me when a simulated or real follow-up changes scope.</span></div>
+                  <div class="control"><label class="switch"><input id="notif-replies" type="checkbox" checked aria-label="Client reply notifications" /><span></span></label></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Weekly digest</strong><span>A Monday summary of clarity movement and open questions.</span></div>
+                  <div class="control"><label class="switch"><input id="notif-weekly" type="checkbox" checked aria-label="Weekly digest" /><span></span></label></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Product updates</strong><span>Occasional notes about new BriefReady features.</span></div>
+                  <div class="control"><label class="switch"><input id="notif-marketing" type="checkbox" aria-label="Product updates" /><span></span></label></div>
+                </div>
+
+                <div class="setting-row" style="align-items:flex-start">
+                  <div class="copy"><strong>Export preferences</strong><span>Default inclusions for Markdown, handoff and client message exports.</span></div>
+                  <div class="control" style="display:flex;flex-direction:column;gap:7px;min-width:220px">
+                    <label class="check"><input id="export-include-questions" type="checkbox" checked /> Include clarification questions</label>
+                    <label class="check"><input id="export-include-quotes" type="checkbox" checked /> Include verbatim quotations</label>
+                  </div>
+                </div>
+              </section>
+
+              <section id="settings-exports" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Exports</h2>
+                    <p>Take your briefs anywhere in a format a team can use.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg></span>
+                </div>
+                <div class="setting-row" style="border-top:0;padding-top:0">
+                  <div class="copy"><strong>Export every project</strong><span>Download a JSON backup of every brief, revision and checklist.</span></div>
+                  <div class="control"><button type="button" id="settings-export" class="btn btn-soft btn-sm">Export JSON</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Sync now</strong><span>Pull the latest projects and settings from your account.</span></div>
+                  <div class="control"><button type="button" id="settings-sync" class="btn btn-soft btn-sm">Sync account</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Markdown brief</strong><span>Download the active brief as a clean, editable Markdown document.</span></div>
+                  <div class="control"><button type="button" class="btn btn-soft btn-sm" data-export-active>Download .md</button></div>
+                </div>
+              </section>
+
+              <section id="settings-appearance" class="settings-card">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Appearance</h2>
+                    <p>Light, dark or system, with an accent that matches how you work.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z"/></svg></span>
+                </div>
+
+                <div class="setting-row" style="border-top:0;padding-top:0;align-items:flex-start">
+                  <div class="copy"><strong>Theme</strong><span>System follows your device appearance automatically.</span></div>
+                  <div class="control" style="width:100%;max-width:320px">
+                    <div class="theme-options" role="group" aria-label="Theme">
+                      <button type="button" class="theme-option is-active" data-theme-option="light">
+                        <span class="swatch-preview"><span class="sp-side"></span><span class="sp-main"><span class="sp-line"></span><span class="sp-line short"></span></span></span>
+                        <span class="to-label">Light <span class="dot"></span></span>
+                      </button>
+                      <button type="button" class="theme-option" data-theme-option="system">
+                        <span class="swatch-preview"><span class="sp-side"></span><span class="sp-main sp-system"><span class="sp-line"></span><span class="sp-line short"></span></span></span>
+                        <span class="to-label">System <span class="dot"></span></span>
+                      </button>
+                      <button type="button" class="theme-option" data-theme-option="dark">
+                        <span class="swatch-preview"><span class="sp-side"></span><span class="sp-main sp-dark"><span class="sp-line"></span><span class="sp-line short"></span></span></span>
+                        <span class="to-label">Dark <span class="dot"></span></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy"><strong>Accent colour</strong><span>Used for primary actions, active navigation and score bars.</span></div>
+                  <div class="control">
+                    <div class="accent-swatches" role="group" aria-label="Accent colour">
+                      <button type="button" class="swatch blue" data-accent="blue" aria-pressed="true" aria-label="Blue accent"></button>
+                      <button type="button" class="swatch violet" data-accent="violet" aria-pressed="false" aria-label="Violet accent"></button>
+                      <button type="button" class="swatch teal" data-accent="teal" aria-pressed="false" aria-label="Teal accent"></button>
+                      <button type="button" class="swatch amber" data-accent="amber" aria-pressed="false" aria-label="Amber accent"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy"><strong>Language</strong><span>Interface language for dates, numbers and labels.</span></div>
+                  <div class="control">
+                    <select id="settings-language-ui" class="select" style="min-width:180px" aria-label="Interface language">
+                      <option value="en">English (US)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="es">Español</option>
+                      <option value="fr">Français</option>
+                      <option value="de">Deutsch</option>
+                      <option value="hi">हिन्दी</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="copy"><strong>Motion and animation</strong><span>Card entrances, score bars and floating highlights. Turn off for a still interface.</span></div>
+                  <div class="control"><label class="switch"><input id="settings-motion" type="checkbox" checked aria-label="Enable motion and animation" /><span></span></label></div>
+                </div>
+              </section>
+
+              <section id="settings-danger" class="settings-card danger">
+                <div class="settings-card-head">
+                  <div>
+                    <h2>Danger Zone</h2>
+                    <p>Irreversible actions. Take a backup first if you need one.</p>
+                  </div>
+                  <span class="head-ico" aria-hidden="true" style="color:var(--rose-ink);background:var(--rose-soft)"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg></span>
+                </div>
+                <div class="setting-row" style="border-top:0;padding-top:0">
+                  <div class="copy"><strong>Delete all projects</strong><span>Remove every brief, revision and checklist from your account. Your login stays active.</span></div>
+                  <div class="control"><button type="button" id="settings-delete-projects" class="btn btn-danger btn-sm">Delete projects</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="copy"><strong>Delete workspace</strong><span>Delete all projects, reset preferences and clear the local cache on this device.</span></div>
+                  <div class="control"><button type="button" id="settings-delete-workspace" class="btn btn-danger btn-sm">Delete Workspace</button></div>
+                </div>
+              </section>
+
+              <div class="save-bar">
+                <div class="status" id="settings-save-status"><span class="dot"></span><span>All changes saved to this device</span></div>
+                <button type="button" id="settings-save-btn" class="btn btn-primary btn-sm">Save Changes</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= PROFILE ================= -->
+        <section id="view-profile" class="view hidden" data-view="profile">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Account</p>
+              <h1>Profile</h1>
+              <p class="sub">Your workspace identity, the briefs you have shaped, and the questions still waiting on a client.</p>
+            </div>
+            <div class="row" style="gap:6px">
+              <span class="chip gray"><span class="dot green"></span><span id="profile-sync-text">Checking sync&hellip;</span></span>
+              <button type="button" id="profile-sync-btn" class="btn btn-soft btn-sm">Sync now</button>
+            </div>
+          </div>
+
+          <section class="profile-top reveal">
+            <div class="profile-avatar-wrap">
+              <span id="profile-avatar" class="avatar lg">B</span>
+            </div>
+            <div class="profile-identity">
+              <h1 id="profile-name">Account</h1>
+              <p class="profile-role" id="profile-role">Product lead &middot; BriefReady workspace</p>
+              <div class="profile-chips">
+                <span class="chip blue" id="profile-email-chip">@account</span>
+                <span class="chip gray" id="profile-created">Member since —</span>
+                <span class="chip green" id="profile-login-chip">Username &amp; password</span>
+              </div>
+            </div>
+            <button type="button" id="profile-edit-btn" class="btn btn-soft profile-edit">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+              Edit Profile
+            </button>
+          </section>
+
+          <div class="profile-stats">
+            <article class="gradient-stat blue reveal" style="--i:1">
+              <div class="gs-label"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm9 9l-9 4.5L3 12m18 4.5L12 21l-9-4.5"/></svg> Briefs Created</div>
+              <div class="gs-value" id="profile-stat-projects">0</div>
+              <div class="gs-foot">Across every client and revision</div>
+            </article>
+            <article class="gradient-stat green reveal" style="--i:2">
+              <div class="gs-label"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0-13.5v4.5l3 1.8"/></svg> Avg Clarity</div>
+              <div class="gs-value"><span id="profile-stat-clarity">0%</span></div>
+              <div class="gs-foot" id="profile-clarity-foot">Save a brief to see your average</div>
+            </article>
+            <article class="gradient-stat rose reveal" style="--i:3">
+              <div class="gs-label"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg> Team</div>
+              <div class="gs-value" id="profile-stat-team">1</div>
+              <div class="gs-foot">Your personal workspace</div>
+            </article>
+          </div>
+
+          <section class="panel panel-pad" style="margin-top:16px">
+            <div class="panel-head" style="margin-bottom:10px">
+              <div class="head-copy">
+                <h2 style="font-size:27px">Badges &amp; Recognition</h2>
+                <p>Milestones earned while sharpening your briefs</p>
+              </div>
+              <span class="chip gray" id="profile-badges-count">0 earned</span>
+            </div>
+            <div id="profile-badges" class="profile-badges"></div>
+          </section>
+
+          <div class="profile-grid">
+            <section class="panel panel-pad">
+              <div class="panel-head">
+                <div class="head-copy">
+                  <h2 style="font-size:27px">Recent Activity</h2>
+                  <p>What changed, and when</p>
+                </div>
+              </div>
+              <div id="profile-activity" class="activity-list"></div>
+            </section>
+
+            <section class="panel panel-pad">
+              <div class="panel-head">
+                <div class="head-copy">
+                  <h2 style="font-size:27px">My Briefs</h2>
+                  <p>Open a brief or jump straight to its handoff</p>
+                </div>
+                <span class="chip gray" id="profile-briefs-count">0 briefs</span>
+              </div>
+              <div id="profile-briefs" class="brief-mini-list"></div>
+            </section>
+          </div>
+
+          <section class="panel panel-pad profile-account-card">
+            <div class="panel-head" style="margin-bottom:4px">
+              <div class="head-copy">
+                <h2 style="font-size:27px">Account Settings</h2>
+                <p>Sign-in, plan and access</p>
+              </div>
+            </div>
+            <div class="account-rows">
+              <div class="account-row">
+                <span class="ar-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg></span>
+                <div class="ar-copy"><strong>Change Password</strong><span>Update the password used to sign in</span></div>
+                <button type="button" id="profile-change-password" class="btn btn-soft btn-sm">Change</button>
+              </div>
+              <div class="account-row">
+                <span class="ar-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+                <div class="ar-copy"><strong>Connected Account</strong><span id="profile-connected-provider">Username &amp; password</span></div>
+                <span id="profile-connected-badge" class="chip gray">Active</span>
+              </div>
+              <div class="account-row">
+                <span class="ar-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg></span>
+                <div class="ar-copy"><strong>Plan</strong><span>Personal workspace &middot; saved to your account</span></div>
+                <span id="profile-plan" class="chip green">Free</span>
+              </div>
+              <div class="account-row">
+                <span class="ar-ico" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg></span>
+                <div class="ar-copy"><strong>Sign Out</strong><span>End this session on this device</span></div>
+                <button type="button" id="profile-signout-btn" class="btn btn-soft btn-sm" style="color:var(--rose-ink)">Sign out</button>
+              </div>
+            </div>
+
+            <div class="profile-mini-grid" style="margin-top:14px">
+              <div class="profile-mini">
+                <div class="pm-top"><strong>Account details</strong></div>
+                <div class="stack" style="gap:4px;margin-top:5px;font-size:10.5px;color:var(--muted)">
+                  <span>Username: <b id="profile-info-username" style="color:var(--ink-2)">—</b></span>
+                  <span id="profile-info-email-row" class="hidden">Email: <b id="profile-info-email" style="color:var(--ink-2)">—</b></span>
+                  <span>Sign-in: <b id="profile-info-method" style="color:var(--ink-2)">Username &amp; password</b></span>
+                  <span>Member since: <b id="profile-info-created" style="color:var(--ink-2)">—</b></span>
+                  <span>Saved projects: <b id="profile-info-projects" style="color:var(--ink-2)">0</b></span>
+                </div>
+              </div>
+              <div class="profile-mini">
+                <div class="pm-top"><strong>Data</strong></div>
+                <p>Export everything you have shaped, or remove it from this workspace.</p>
+                <div class="row wrap" style="gap:5px;margin-top:7px">
+                  <button type="button" id="profile-export-btn" class="mini-btn">Export</button>
+                  <button type="button" id="profile-clear-btn" class="mini-btn rose">Delete all projects</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="auth-gate" class="auth-gate" hidden>
+    <div class="auth-shell">
+      <aside class="auth-showcase" aria-hidden="true">
+        <div class="auth-showcase-inner">
+          <div class="auth-brand">
+            <span class="brand-mark">
+              <svg viewBox="0 0 64 64" fill="none">
+                <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+                <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+                <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">BriefReady</span>
+              <span class="brand-tag">Clarity studio</span>
+            </span>
+          </div>
+
+          <div class="auth-showcase-main">
+            <span class="auth-kicker"><i></i>Client brief workspace</span>
+            <h1>Messy requests in.<br /><em>Clear, scoped briefs</em> out.</h1>
+            <p class="lead">Paste a client message and get a structured brief, a live clarity score, and the questions that close every gap.</p>
+          </div>
+
+          <ul class="auth-points">
+            <li>
+              <span class="auth-point-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+              </span>
+              <span><b>Structured, editable brief</b><small>Six sections, deliverables and open questions</small></span>
+            </li>
+            <li>
+              <span class="auth-point-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+              </span>
+              <span><b>Live clarity score</b><small>See exactly what is clear and what is still missing</small></span>
+            </li>
+            <li>
+              <span class="auth-point-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+              </span>
+              <span><b>Client review &amp; sign-off</b><small>A clean client view with approvals and change orders</small></span>
+            </li>
+          </ul>
+
+          <p class="auth-showcase-foot">Built for freelancers and small studios.</p>
+        </div>
+      </aside>
+
+      <div class="auth-panel">
+        <div class="auth-card">
+          <div class="auth-mobile-brand">
+            <span class="brand-mark">
+              <svg viewBox="0 0 64 64" fill="none">
+                <path d="M13 14h14.5c6 0 10 3.4 10 8.8 0 3.7-2 6.4-5.4 7.7 4.4 1.2 6.9 4.3 6.9 8.8 0 6.2-4.5 10-11.6 10H13V14zm8 7v7.6h5.4c2.6 0 4.2-1.3 4.2-3.8s-1.6-3.8-4.2-3.8H21zm0 12.6v8h6.2c2.9 0 4.6-1.5 4.6-4s-1.7-4-4.6-4H21z" fill="currentColor"/>
+                <circle cx="49" cy="49" r="10.5" fill="#0B1233" fill-opacity=".38" stroke="currentColor" stroke-width="2.6"/>
+                <path d="M44.4 49.4l3.1 3.1 5.8-6.2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="brand-text"><span class="brand-name">BriefReady</span></span>
+          </div>
+
+          <h2 id="auth-gate-title">Welcome back</h2>
+          <p id="auth-gate-subtitle" class="auth-sub">Sign in to keep shaping briefs, continue with Google, or use the demo account below.</p>
+
+          <div class="auth-demo" id="auth-demo">
+            <div class="auth-demo-head">
+              <span class="auth-demo-badge" aria-hidden="true">Demo</span>
+              <div class="auth-demo-copy">
+                <strong>Demo access</strong>
+                <span>Use these credentials to explore BriefReady instantly.</span>
+              </div>
+            </div>
+            <dl class="auth-demo-creds">
+              <div>
+                <dt>Username</dt>
+                <dd><code id="auth-demo-username">Demo</code></dd>
+              </div>
+              <div>
+                <dt>Password</dt>
+                <dd><code id="auth-demo-password">Demo12345</code></dd>
+              </div>
+            </dl>
+            <button type="button" id="auth-demo-fill" class="btn btn-soft btn-sm auth-demo-btn">Sign in with demo account</button>
+          </div>
+
+          <button id="auth-google-btn" type="button" class="google-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.06 12.25c0-.85-.08-1.67-.22-2.45H12v4.64h6.2a5.3 5.3 0 01-2.3 3.48v2.9h3.72c2.18-2.01 3.44-4.97 3.44-8.57z"/>
+              <path fill="#34A853" d="M12 23.5c3.11 0 5.72-1.03 7.62-2.79l-3.72-2.89c-1.03.69-2.35 1.1-3.9 1.1-3 0-5.54-2.03-6.45-4.75H1.7v2.98A11.5 11.5 0 0012 23.5z"/>
+              <path fill="#FBBC05" d="M5.55 14.17a6.9 6.9 0 010-4.34V6.85H1.7a11.5 11.5 0 000 10.3l3.85-2.98z"/>
+              <path fill="#EA4335" d="M12 4.98c1.69 0 3.21.58 4.4 1.72l3.3-3.3C17.72 1.55 15.11.5 12 .5A11.5 11.5 0 001.7 6.85l3.85 2.98C6.46 7.11 9 4.98 12 4.98z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <div class="auth-divider">or</div>
+
+          <form id="auth-form" class="auth-form" novalidate>
+            <div class="field">
+              <label for="auth-username">Username</label>
+              <div class="input-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"/></svg>
+                <input id="auth-username" class="input" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="yourname" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="auth-password">Password</label>
+              <div class="input-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+                <input id="auth-password" class="input" type="password" name="password" autocomplete="current-password" placeholder="At least 8 characters" required style="padding-right:38px" />
+                <button id="auth-toggle-password" type="button" class="input-action" aria-label="Show password">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="auth-confirm-wrap" class="field hidden">
+              <label for="auth-confirm">Confirm password</label>
+              <div class="input-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <input id="auth-confirm" class="input" type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" />
+              </div>
+              <p id="auth-password-hint" class="hidden" style="font-size:10px;color:var(--muted-2)">Use at least 8 characters with a mix of letters and numbers.</p>
+            </div>
+
+            <div class="auth-form-row">
+              <label class="check"><input id="auth-remember" type="checkbox" checked /> Remember me</label>
+              <button id="auth-forgot" type="button" class="forgot">Forgot password?</button>
+            </div>
+
+            <div id="auth-error" class="auth-message error hidden" role="alert"></div>
+            <div id="auth-info" class="auth-message info hidden" role="status"></div>
+
+            <button id="auth-submit" type="submit" class="btn btn-primary auth-submit btn-block">
+              <span id="auth-submit-label">Sign in</span>
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6-6m6 6l-6 6"/></svg>
+            </button>
+          </form>
+
+          <div class="auth-mode-switch-line">
+            <span id="auth-mode-copy">New to BriefReady?</span>
+            <button id="auth-tab-signup" type="button">Sign up</button>
+            <button id="auth-tab-signin" type="button" class="hidden">Sign in</button>
+          </div>
+
+          <p class="auth-foot">
+            Projects stay tied to your username, so you can sign in anywhere and keep editing.
+          </p>
+          <div class="auth-legal">
+            <span>&copy; 2026 BriefReady &mdash; v1.8.2</span>
+            <span class="links"><a href="#terms" data-legal="terms">Terms</a><a href="#privacy" data-legal="privacy">Privacy</a></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ACCOUNT PANEL ================= -->
+  <div id="account-modal" class="modal" hidden>
+    <div id="account-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <div class="modal-head">
+        <span id="account-avatar" class="avatar lg" style="width:46px;height:46px;flex-basis:46px;border-radius:14px;font-size:17px">B</span>
+        <div class="grow">
+          <h2 id="account-modal-title" style="font-size:22px">Account</h2>
+          <p id="account-username">@account</p>
+        </div>
+        <button id="account-close-btn" type="button" class="modal-close" aria-label="Close account panel">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="stack" style="gap:9px">
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <span class="muted" style="font-size:11px">Email</span>
+            <b id="account-email" style="font-size:11.5px">&mdash;</b>
+          </div>
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <span class="muted" style="font-size:11px">Sign-in method</span>
+            <b id="account-provider" style="font-size:11.5px">Username &amp; password</b>
+          </div>
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <span class="muted" style="font-size:11px">Member since</span>
+            <b id="account-created" style="font-size:11.5px">&mdash;</b>
+          </div>
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <span class="muted" style="font-size:11px">Saved projects</span>
+            <b id="account-projects" style="font-size:11.5px">0</b>
+          </div>
+        </div>
+        <p id="auth-sync-status" class="muted" style="margin-top:14px;font-size:11px;line-height:1.6">Checking sync&hellip;</p>
+        <div class="row wrap" style="gap:6px;margin-top:12px">
+          <button id="auth-sync-now-btn" type="button" class="btn btn-soft btn-sm">Sync now</button>
+          <button id="account-profile-btn" type="button" class="btn btn-soft btn-sm">Open profile</button>
+          <button id="account-settings-btn" type="button" class="btn btn-soft btn-sm">Settings</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="auth-signout-btn" type="button" class="btn btn-danger btn-sm">Sign out</button>
+        <button id="account-done-btn" type="button" class="btn btn-primary btn-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ARTIFACT PREVIEW ================= -->
+  <div id="text-modal" class="modal" hidden>
+    <div id="text-modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel wide" role="dialog" aria-modal="true" aria-labelledby="text-modal-title">
+      <div class="modal-head">
+        <div class="grow">
+          <h2 id="text-modal-title" style="font-size:24px">Preview</h2>
+          <p id="text-modal-sub">Copy it, or download it as a file.</p>
+        </div>
+        <button id="text-modal-close" type="button" class="modal-close" aria-label="Close preview">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="text-modal-body" class="modal-copy"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="text-modal-download" type="button" class="btn btn-soft btn-sm">Download .md</button>
+        <button id="text-modal-copy" type="button" class="btn btn-primary btn-sm">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VOICE STUDIO ================= -->
+  <div id="voice-modal" class="modal" hidden>
+    <div id="voice-modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel voice-modal-panel" role="dialog" aria-modal="true" aria-labelledby="voice-modal-title">
+      <div class="modal-head voice-modal-head">
+        <div class="grow">
+          <p class="eyebrow">Voice studio</p>
+          <h2 id="voice-modal-title">Record, upload or paste a discovery call</h2>
+          <p>Speakers and timestamps become traceable requirements in one click.</p>
+        </div>
+        <span id="transcript-badge" class="chip gray">Optional</span>
+        <button id="voice-modal-close" type="button" class="modal-close" aria-label="Close voice studio">&times;</button>
+      </div>
+      <div class="modal-body voice-modal-body">
+        <div id="transcript-panel" class="transcript-panel is-modal">
+          <div class="tp-body">
+                            <div class="voice-studio">
+                              <div class="voice-tile voice-live">
+                                <div class="voice-tile-head">
+                                  <span class="voice-ico" aria-hidden="true">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                                  </span>
+                                  <div class="voice-copy">
+                                    <strong>Live dictation</strong>
+                                    <small>Speak and words appear in the box below instantly — no waiting for a final pass.</small>
+                                  </div>
+                                  <span id="voice-live-dot" class="voice-live-dot" aria-hidden="true"></span>
+                                </div>
+                                <div class="voice-controls">
+                                  <button id="transcript-record" type="button" class="btn btn-primary btn-sm voice-btn">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                                    <span id="transcript-record-label">Start live dictation</span>
+                                  </button>
+                                  <label class="voice-lang" for="transcript-lang">
+                                    <span>Language</span>
+                                    <select id="transcript-lang" class="select select-sm" aria-label="Dictation language">
+                                      <option value="en-US">English (US)</option>
+                                      <option value="en-GB">English (UK)</option>
+                                      <option value="en-IN">English (India)</option>
+                                      <option value="hi-IN">Hindi</option>
+                                      <option value="es-ES">Spanish</option>
+                                      <option value="fr-FR">French</option>
+                                      <option value="de-DE">German</option>
+                                      <option value="pt-BR">Portuguese</option>
+                                      <option value="ar-SA">Arabic</option>
+                                    </select>
+                                  </label>
+                                </div>
+                                <div class="voice-wave" id="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                                <p id="transcript-rec-status" class="voice-status" role="status">Ready when you are &mdash; allow microphone access when asked.</p>
+                              </div>
+          
+                              <div class="voice-tile voice-audio">
+                                <div class="voice-tile-head">
+                                  <span class="voice-ico alt" aria-hidden="true">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2m2.5 0h1M3 8.5h4M3 15.5h6M9.5 5.5v13M13 3v18M16.5 7v10M20 9.5v5"/></svg>
+                                  </span>
+                                  <div class="voice-copy">
+                                    <strong>Audio &rarr; transcript</strong>
+                                    <small>Record a voice note or upload a call; transcribed on your device.</small>
+                                  </div>
+                                </div>
+                                <div class="voice-controls">
+                                  <button id="transcript-audio-record" type="button" class="btn btn-soft btn-sm voice-btn">
+                                    <span class="rec-dot" aria-hidden="true"></span>
+                                    <span id="transcript-audio-record-label">Record audio</span>
+                                  </button>
+                                  <label class="btn btn-soft btn-sm voice-btn" for="transcript-audio-file">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                                    <span>Upload audio</span>
+                                    <input id="transcript-audio-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.mp4,.ogg,.oga,.webm,.aac,.flac,.amr" hidden />
+                                  </label>
+                                </div>
+                                <div id="transcript-audio-progress" class="voice-progress hidden" aria-hidden="true"><span id="transcript-audio-progress-bar"></span></div>
+                                <p id="transcript-audio-status" class="voice-status" role="status">MP3, WAV, M4A, OGG or WebM &middot; transcribed privately on this device.</p>
+                              </div>
+                            </div>
+          
+                            <div class="tp-toolbar">
+                              <label class="mini-btn" for="transcript-file">
+                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                                Upload text transcript
+                                <input id="transcript-file" type="file" accept=".txt,.vtt,.srt,.md,text/plain" hidden />
+                              </label>
+                              <span class="tiny tp-or">or paste below</span>
+                              <button id="transcript-clear" type="button" class="mini-btn" style="margin-left:auto">Clear</button>
+                            </div>
+                            <textarea id="transcript-input" rows="5" maxlength="40000" placeholder="[00:42] Client: We need online booking and payments before launch, budget is tight.&#10;[01:10] Developer: Stripe would cover payments; I suggest an admin dashboard in phase two."></textarea>
+                            <div class="tp-actions">
+                              <button id="transcript-parse" type="button" class="btn btn-soft btn-sm">Extract speakers &amp; timestamps</button>
+                              <button id="transcript-use" type="button" class="btn btn-primary btn-sm hidden">Use in brief</button>
+                              <span id="transcript-meta" class="tiny"></span>
+                            </div>
+                            <div id="transcript-result" class="hidden">
+                              <div id="transcript-stats" class="tp-stats"></div>
+                              <div id="transcript-groups" class="tp-groups"></div>
+                              <p id="transcript-trace" class="tiny"></p>
+                            </div>
+                          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRM ================= -->
+  <div id="confirm-modal" class="modal" hidden>
+    <div id="confirm-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" style="width:min(430px,100%)">
+      <div class="modal-head">
+        <div class="grow">
+          <h2 id="confirm-title" style="font-size:23px">Are you sure?</h2>
+          <p id="confirm-body" style="margin-top:4px;font-size:11.5px;color:var(--muted)">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="confirm-cancel" type="button" class="btn btn-soft btn-sm">Cancel</button>
+        <button id="confirm-ok" type="button" class="btn btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=1.8.2"></script>
+  <script src="/studio.js?v=1.8.2" defer></script>
+</body>
+</html>

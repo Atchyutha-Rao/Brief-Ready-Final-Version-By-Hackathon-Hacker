@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+.vercel
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+
+.vercel
+.env*
+!.env.example
+.opencode/
+.impeccable/
