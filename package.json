@@ -10,11 +10,16 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check api/index.js && node --check \"api/[...slug].js\""
+    "build": "node scripts/build-assets.mjs",
+    "check": "node --check server.js && node --check api/index.js && node --check api/[...slug].js && node --check public/app.js && node --check public/studio.js && node --check scripts/build-assets.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "terser": "^5.51.4"
   }
 }

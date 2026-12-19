@@ -210,8 +210,10 @@
 
   /* ---------- 3D decor injection ------------------------------------------ */
   var CUBE_FACES = '<i></i><i></i><i></i><i></i><i></i><i></i>';
-  function ensureDecor() {
-    var hero = $('.home-hero');
+  function ensureDecor(scope) {
+    var host = scope || doc;
+    if (!host.querySelector) return;
+    var hero = host.querySelector('.home-hero');
     if (hero && !$('.studio-decor', hero)) {
       var d = doc.createElement('div');
       d.className = 'studio-decor studio-decor-home';
@@ -235,7 +237,7 @@
       m.innerHTML = '<div class="studio-marquee-track">' + group + group + '</div>';
       hero.appendChild(m);
     }
-    $$('.view-head').forEach(function (head) {
+    $$('.view-head', host).forEach(function (head) {
       if ($('.studio-decor', head)) return;
       var dv = doc.createElement('div');
       dv.className = 'studio-decor studio-decor-view';
@@ -311,7 +313,7 @@
       for (var i = 0; i < scenes.length; i++) if (scenes[i].container === container) return scenes[i];
     }
     var narrow = (window.innerWidth || 1200) < 700;
-    var count = narrow ? 34 : 54;
+    var count = narrow ? 30 : 46;
     var canvas = doc.createElement('canvas');
     canvas.className = 'studio-orb-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -650,11 +652,11 @@
   /* ---------- Auth gate choreography --------------------------------------- */
   function gateIsOpen() {
     var gate = doc.getElementById('auth-gate');
-    if (!gate || gate.hidden) return false;
-    try { return window.getComputedStyle(gate).display !== 'none'; } catch (e) { return true; }
+    // `hidden` is the single source of truth toggled by app.js; reading
+    // computed styles here forced a synchronous style flush on every scan.
+    return !!(gate && !gate.hidden);
   }
   function onGateOpen() {
-    ensureDecor();
     scanAll();
     var gate = doc.getElementById('auth-gate');
     if (!gate) return;
@@ -669,6 +671,7 @@
     if ('MutationObserver' in window) {
       var gateObserver = new MutationObserver(function () {
         if (gateIsOpen()) onGateOpen();
+        else { scheduleScan(); refreshScenes(); }
       });
       gateObserver.observe(gateEl, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
     }
@@ -677,7 +680,7 @@
   /* ---------- Body view changes -------------------------------------------- */
   if ('MutationObserver' in window) {
     var viewObserver = new MutationObserver(function () {
-      var active = doc.querySelector('.view:not(.hidden)');
+      var active = activeView();
       if (!active) return;
       scanAll();
       var headings = $$('.sr-split', active);
@@ -706,28 +709,44 @@
   /* ---------- Dynamic content watcher -------------------------------------- */
   var scanTimer = 0;
   var scanning = false;
+  var canvasReady = false;
   var contentObserver = null;
+  function activeView() {
+    return doc.querySelector('.view:not(.hidden)');
+  }
+  function scheduleScan() {
+    if (scanTimer) return;
+    scanTimer = setTimeout(function () { scanTimer = 0; scanAll(); }, 80);
+  }
   function scanAll() {
     if (scanning) return;
     scanning = true;
     if (contentObserver) contentObserver.disconnect();
     try {
-      ensureDecor();
-      scanHeadings(doc);
-      scanReveal(doc);
-      scanTilt(doc);
       var gate = doc.getElementById('auth-gate');
-      var hero = $('.home-hero');
-      if (hero) {
-        if (!$('.studio-orb-canvas', hero)) attachScene(hero, 'home');
-      }
       if (gate && gateIsOpen()) {
-        // Make sure auth reveal elements become visible even if observer is slow.
+        // While the auth gate is open, only scan it; the hidden app views do
+        // not need heading splitting, reveals or canvases yet.
+        scanHeadings(gate);
+        scanReveal(gate);
+        scanTilt(gate);
         $$('.studio-reveal', gate).forEach(function (el) {
           if (!el.classList.contains('is-visible')) {
             setTimeout(function () { el.classList.add('is-visible'); }, 520);
           }
         });
+      } else {
+        var active = activeView();
+        if (active) {
+          ensureDecor(active);
+          scanHeadings(active);
+          scanReveal(active);
+          scanTilt(active);
+          if (canvasReady) {
+            var hero = active.querySelector('.home-hero');
+            if (hero && !$('.studio-orb-canvas', hero)) attachScene(hero, 'home');
+          }
+        }
       }
     } finally {
       if (contentObserver) contentObserver.observe(body, { childList: true, subtree: true });
@@ -767,30 +786,45 @@
   }
 
   /* ---------- Boot --------------------------------------------------------- */
-  ensureDecor();
-  scanAll();
-  updateScroll();
-  if (gateIsOpen()) setTimeout(onGateOpen, 30);
-  refreshScenes();
-  on(window, 'resize', function () {
-    invalidateTiltRect();
-    if (activeTilt) resetTilt(activeTilt);
+  function scheduleIdle(fn) {
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(function () { fn(); }, { timeout: 900 });
+    } else {
+      setTimeout(fn, 80);
+    }
+  }
+  function bootHeavy() {
+    canvasReady = true;
+    scanAll();
     refreshScenes();
     updateScroll();
-  }, { passive: true });
-  on(doc, 'visibilitychange', function () {
-    if (!doc.hidden) { refreshScenes(); updateScroll(); }
-  });
-  if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) {
-    doc.fonts.ready.then(function () { updateScroll(); refreshScenes(); }).catch(function () {});
+    on(window, 'resize', function () {
+      invalidateTiltRect();
+      if (activeTilt) resetTilt(activeTilt);
+      refreshScenes();
+      updateScroll();
+    }, { passive: true });
+    on(doc, 'visibilitychange', function () {
+      if (!doc.hidden) { refreshScenes(); updateScroll(); }
+    });
+    if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) {
+      doc.fonts.ready.then(function () { updateScroll(); refreshScenes(); }).catch(function () {});
+    }
   }
+  // Lightweight first pass: only the visible view (or the open auth gate) is
+  // scanned before first paint; ambient canvas work waits for load + idle.
+  scanAll();
+  updateScroll();
+  if (gateIsOpen()) onGateOpen();
+  if (doc.readyState === 'complete') scheduleIdle(bootHeavy);
+  else on(window, 'load', function () { scheduleIdle(bootHeavy); }, { once: true });
   // Safety net: never leave a split heading hidden.
   setTimeout(function () {
     if (reduced()) {
       $$('.sr-split').forEach(function (el) { el.classList.add('is-text-revealed'); });
       return;
     }
-    $$('.sr-split').forEach(function (el) {
+    $$('.view:not(.hidden) .sr-split, #auth-gate:not([hidden]) .sr-split').forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (r.top < (window.innerHeight || 800) && r.bottom > 0 && r.width > 0) el.classList.add('is-text-revealed');
     });

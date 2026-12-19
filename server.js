@@ -22,6 +22,84 @@ const MAX_RAW_TEXT_LENGTH = 20000;
 const ATTEMPT_TIMEOUT_MS = 25000;
 const MAX_RETRIES_PER_MODEL = 2;
 
+// Platform type presets selected in the workspace input. Their details are
+// injected into the analysis prompt automatically so the UI can stay simple.
+const PLATFORM_PRESETS = {
+  'web-app': {
+    label: 'Web App / MVP',
+    deliverables: [
+      'Discovery workshop and agreed success criteria',
+      'Clickable core-flow wireframes',
+      'User accounts, sign-in and role rules',
+      'Core MVP feature build for agreed user stories',
+      'Admin view for core data and records',
+      'QA pass on supported browsers and devices',
+      'Launch handover, documentation and training notes',
+    ],
+    prompts: [
+      'Which user roles need different permissions at launch?',
+      'Which features are must-have for the first release rather than later phases?',
+      'What data must be stored, imported or exported?',
+      'Which third-party services, payments or integrations are required?',
+      'What measurable acceptance criteria define a finished launch?',
+    ],
+  },
+  landing: {
+    label: 'Landing Page',
+    deliverables: [
+      'Single-page layout and copy structure',
+      'Responsive mobile and desktop design',
+      'Lead capture form with agreed submission destination',
+      'SEO metadata, sitemap and social preview setup',
+      'Analytics and conversion event tracking',
+      'Cross-browser QA and launch',
+    ],
+    prompts: [
+      'What is the one primary conversion action for visitors?',
+      'Do final copy, brand assets and logo files exist today?',
+      'Where should form submissions be sent and who follows up?',
+      'Which sections or pages are in scope now versus later?',
+      'Will content be edited by your team or through a developer?',
+    ],
+  },
+  mobile: {
+    label: 'Mobile App',
+    deliverables: [
+      'Platform scope confirmed (iOS, Android or both)',
+      'Core screen flows and navigation map',
+      'Account and sign-in approach (if required)',
+      'Core feature build for agreed platforms',
+      'Push notification or messaging setup',
+      'Device QA, store assets and submission support',
+    ],
+    prompts: [
+      'Which platforms and minimum OS versions are required?',
+      'Do users need accounts, or can the app work without login?',
+      'Which device permissions and offline behaviours are needed?',
+      'How will the app be tested and distributed (store, TestFlight, internal)?',
+      'What launch date and store-review buffer should we plan for?',
+    ],
+  },
+  'design-sprint': {
+    label: 'UI / Design Sprint',
+    deliverables: [
+      'Discovery and design brief alignment',
+      'Low-fidelity flows and wireframes',
+      'High-fidelity UI screens for agreed key flows',
+      'Reusable component and style tokens',
+      'Interactive prototype for stakeholder review',
+      'Handoff file with specs and assets',
+    ],
+    prompts: [
+      'Which key screens or user flows must be designed in this sprint?',
+      'What brand assets, content and reference examples exist today?',
+      'How many revision rounds are included in the engagement?',
+      'What deliverable format is expected (Figma, prototype, specs)?',
+      'Which decisions need client feedback, and by when?',
+    ],
+  },
+};
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const ACCOUNTS_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -30,12 +108,6 @@ const OAUTH_STATE_COOKIE = 'br_oauth_state';
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const SESSION_DAYS = 30;
 
-app.use(express.json({ limit: '1mb' }));
-app.use('/api', (req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store');
-  next();
-});
-app.use(express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -43,6 +115,21 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   next();
 });
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+app.use(express.json({ limit: '1mb' }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  setHeaders(res, filePath) {
+    if (/\.min\.(js|css)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    } else if (/\.html$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 
 // ---------------------------------------------------------------
 // Account storage (Postgres via PostgREST RPC)
@@ -517,6 +604,22 @@ function validShareToken(value) {
   return typeof value === 'string' && SHARE_TOKEN_RE.test(value);
 }
 
+const shareSubmitAttempts = new Map();
+function throttleShareSubmit(req, res, next) {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  let record = shareSubmitAttempts.get(key);
+  if (!record || now > record.resetAt) record = { count: 0, resetAt: now + windowMs };
+  if (record.count >= 60) {
+    return res.status(429).json({ error: 'Too many responses submitted. Please wait a few minutes and try again.' });
+  }
+  record.count += 1;
+  shareSubmitAttempts.set(key, record);
+  if (shareSubmitAttempts.size > 5000) shareSubmitAttempts.clear();
+  next();
+}
+
 function cleanShareReview(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const checklist = Array.isArray(src.checklist)
@@ -595,7 +698,7 @@ app.get('/api/share/:token', async (req, res) => {
   }
 });
 
-app.post('/api/share/:token/submit', async (req, res) => {
+app.post('/api/share/:token/submit', throttleShareSubmit, async (req, res) => {
   const token = String(req.params.token || '');
   if (!validShareToken(token)) return res.status(404).json({ error: 'This review link is not valid.' });
   try {
@@ -904,7 +1007,7 @@ async function withTimeout(promiseFactory, timeoutMs) {
   }
 }
 
-function buildUserPrompt({ rawText, mode, existingBrief, followUpText, projectMeta }) {
+function buildUserPrompt({ rawText, mode, existingBrief, followUpText, projectMeta, preset }) {
   const parts = [];
 
   if (projectMeta && typeof projectMeta === 'object') {
@@ -918,6 +1021,21 @@ function buildUserPrompt({ rawText, mode, existingBrief, followUpText, projectMe
     if (metaLines.length > 0) {
       parts.push(`Project Context:\n${metaLines.join('\n')}`);
     }
+  }
+
+  if (preset && typeof preset === 'object' && preset.label) {
+    const deliverables = Array.isArray(preset.deliverables) ? preset.deliverables : [];
+    const prompts = Array.isArray(preset.prompts) ? preset.prompts : [];
+    parts.push(
+      [
+        `Platform Type: ${preset.label}`,
+        `The user selected the ${preset.label} platform type for this brief. Weave the relevant details below into the analysis: include relevant typical deliverables in "checklist" and relevant ambiguity prompts in "questions" when they fit the request. Never invent client facts — if the request states something that differs from a typical item, follow the request and treat the rest as prompts to confirm.`,
+        'Typical deliverables:',
+        ...deliverables.map((item) => `- ${item}`),
+        'Common ambiguity prompts:',
+        ...prompts.map((item) => `- ${item}`),
+      ].join('\n')
+    );
   }
 
   if (mode === 'revision') {
@@ -1055,6 +1173,8 @@ app.post('/api/analyze', async (req, res) => {
   const mode = req.body?.mode === 'revision' ? 'revision' : 'standard';
   const existingBrief = req.body?.existingBrief || null;
   const projectMeta = req.body?.projectMeta || null;
+  const presetKey = typeof req.body?.preset === 'string' && PLATFORM_PRESETS[req.body.preset] ? req.body.preset : '';
+  const preset = presetKey ? { key: presetKey, ...PLATFORM_PRESETS[presetKey] } : null;
 
   if (!rawText && !followUpText) {
     return res.status(400).json({
@@ -1081,7 +1201,7 @@ app.post('/api/analyze', async (req, res) => {
     });
   }
 
-  const prompt = buildUserPrompt({ rawText, mode, existingBrief, followUpText, projectMeta });
+  const prompt = buildUserPrompt({ rawText, mode, existingBrief, followUpText, projectMeta, preset });
   const isRevision = mode === 'revision';
   const models = provider === 'openrouter' ? OPENROUTER_MODELS : MODEL_CANDIDATES;
   const ai = provider === 'gemini' ? new GoogleGenAI({ apiKey }) : null;
@@ -1161,7 +1281,13 @@ app.use((err, _req, res, next) => {
   const status = isJsonParseError ? 400 : Number(err?.status) || 500;
   if (status >= 500) console.error('Unhandled server error:', err);
   res.status(status).json({
-    error: isJsonParseError ? 'Invalid JSON in request body.' : status >= 500 ? 'Internal server error.' : 'Request failed.',
+    error: isJsonParseError
+      ? 'Invalid JSON in request body.'
+      : status === 413
+        ? 'Request body is too large.'
+        : status >= 500
+          ? 'Internal server error.'
+          : 'Request failed.',
   });
 });
 
