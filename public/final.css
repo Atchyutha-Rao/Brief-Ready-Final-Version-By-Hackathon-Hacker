@@ -20902,3 +20902,70 @@ html.motion-off body[data-view="workspace"] #view-workspace .clarity-breakdown .
   }
 }
 
+
+/* ===== chunk g.css ===== */
+
+/* ==========================================================================
+   v1.8.5 — Snowfall restricted to dark/black surfaces
+   - Snow is injected only into dark surfaces (header, dark cards, estimate,
+     dark-theme panels) and behind dark page backgrounds.
+   - Every continuous animation is transform/opacity only and is disabled by
+     html.motion-off, prefers-reduced-motion and print.
+   ========================================================================== */
+.br-snow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: layout paint style;
+}
+.br-snow.br-snow-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0;
+}
+.br-snow-host { isolation: isolate; }
+.br-snow-host-rel { position: relative; }
+.br-snow > i {
+  position: absolute;
+  top: -14px;
+  left: var(--x, 50%);
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.74) 46%, rgba(255, 255, 255, 0) 72%);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.28);
+  transform: translate3d(0, 0, 0);
+  animation: brSnowFall var(--d, 15s) linear var(--dl, 0s) infinite;
+  will-change: transform, opacity;
+}
+@keyframes brSnowFall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: var(--o, 0.7); }
+  88% { opacity: var(--o, 0.7); }
+  100% { transform: translate3d(var(--drift, 0px), var(--fall, 720px), 0); opacity: 0; }
+}
+
+html.motion-off .br-snow { display: none !important; }
+html.motion-off .br-snow > i { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .br-snow { display: none !important; }
+  .br-snow > i { animation: none !important; }
+}
+@media print {
+  .br-snow { display: none !important; }
+  .br-snow > i { animation: none !important; }
+}
+
+/* Keep the shared header legible while scrolling outside the workspace
+   (the global backdrop-blur removal left the translucent header see-through). */
+body:not([data-view="workspace"]) .app-header {
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+}
+

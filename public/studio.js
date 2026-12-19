@@ -48,6 +48,253 @@
   var progressEl = singleLayer('studio-progress', '');
   var spotlightEl = singleLayer('studio-spotlight', '');
 
+  /* ---------- Snowfall on dark surfaces only ------------------------------ */
+  var SNOW_HOST_SELECTOR = [
+    '.app-header',
+    '#auth-gate',
+    '.auth-showcase',
+    '.auth-card',
+    '.home-hero',
+    '.stat-card',
+    '.home-grid .panel',
+    '.home-side .panel',
+    '.project-card',
+    '.ws-input-card',
+    '.ws-clarity',
+    '#view-workspace .brief-card',
+    '#active-toolbar',
+    '#share-panel',
+    '#client-review-panel',
+    '#saved-projects',
+    '.revision-panel',
+    '#revision-summary-panel',
+    '#revision-guardrail',
+    '#empty-state',
+    '#client-mode-panel',
+    '.scope-summary',
+    '.scope-builder',
+    '.scope-phases-panel',
+    '.phase-card',
+    '#view-projects .panel',
+    '#view-profile .panel',
+    '.profile-top',
+    '.settings-card'
+  ].join(',');
+
+  function parseSnowColor(token) {
+    if (!token) return null;
+    token = String(token).trim().toLowerCase();
+    if (token === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+    var m;
+    if ((m = token.match(/^#([0-9a-f]{3,8})$/))) {
+      var h = m[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      else if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      if (h.length !== 6 && h.length !== 8) return null;
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16),
+        a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1
+      };
+    }
+    if ((m = token.match(/^rgba?\(([^)]+)\)$/))) {
+      var body = m[1].replace(/\//g, ' ').split(/[\s,]+/).filter(Boolean);
+      if (body.length < 3) return null;
+      return {
+        r: parseFloat(body[0]),
+        g: parseFloat(body[1]),
+        b: parseFloat(body[2]),
+        a: body.length > 3 ? parseFloat(body[3]) : 1
+      };
+    }
+    if ((m = token.match(/^color\(srgb\s+([^)]+)\)$/))) {
+      var p = m[1].replace(/\//g, ' ').split(/\s+/).filter(Boolean);
+      if (p.length < 3) return null;
+      return {
+        r: parseFloat(p[0]) * 255,
+        g: parseFloat(p[1]) * 255,
+        b: parseFloat(p[2]) * 255,
+        a: p.length > 3 ? parseFloat(p[3]) : 1
+      };
+    }
+    return null;
+  }
+  function extractSnowColors(str) {
+    var out = [];
+    if (!str) return out;
+    var re = /rgba?\([^)]*\)|color\(srgb[^)]*\)|#[0-9a-fA-F]{3,8}\b/g;
+    var m;
+    while ((m = re.exec(str))) {
+      var c = parseSnowColor(m[0]);
+      if (c && isFinite(c.r) && isFinite(c.g) && isFinite(c.b)) out.push(c);
+    }
+    return out;
+  }
+  function snowRelLum(c) {
+    function f(v) {
+      v = Math.max(0, Math.min(255, v)) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function surfaceIsDark(el) {
+    var cs;
+    try { cs = window.getComputedStyle(el); } catch (e) { return false; }
+    if (!cs) return false;
+    var colors = extractSnowColors(cs.backgroundColor).concat(extractSnowColors(cs.backgroundImage));
+    var solid = colors.filter(function (c) { return c.a >= 0.55; });
+    if (!solid.length) solid = colors.filter(function (c) { return c.a >= 0.15; });
+    if (!solid.length) return false;
+    var total = 0;
+    for (var i = 0; i < solid.length; i++) total += snowRelLum(solid[i]);
+    return total / solid.length < 0.2;
+  }
+  function snowNoise(i, salt) {
+    var x = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function fillSnowLayer(layer, w, h, density, min, max) {
+    var count = Math.max(min, Math.min(max, Math.round((w * h) / density)));
+    var frag = doc.createDocumentFragment();
+    for (var i = 0; i < count; i++) {
+      var f = doc.createElement('i');
+      var size = 1.6 + snowNoise(i, 1) * 2.8;
+      var dur = 9 + snowNoise(i, 2) * 13;
+      var delay = -snowNoise(i, 3) * dur;
+      f.style.setProperty('--x', (snowNoise(i, 4) * 100).toFixed(2) + '%');
+      f.style.setProperty('--s', size.toFixed(2) + 'px');
+      f.style.setProperty('--o', (0.45 + snowNoise(i, 5) * 0.45).toFixed(2));
+      f.style.setProperty('--d', dur.toFixed(2) + 's');
+      f.style.setProperty('--dl', delay.toFixed(2) + 's');
+      f.style.setProperty('--drift', ((snowNoise(i, 6) - 0.5) * 44).toFixed(1) + 'px');
+      f.style.top = (-6 - snowNoise(i, 7) * 12).toFixed(1) + 'px';
+      frag.appendChild(f);
+    }
+    layer.appendChild(frag);
+    layer.style.setProperty('--fall', Math.ceil(h + 28) + 'px');
+  }
+  function directSnowLayer(host) {
+    if (!host || !host.children) return null;
+    for (var i = 0; i < host.children.length; i++) {
+      var c = host.children[i];
+      if (c.classList && c.classList.contains('br-snow') && !c.classList.contains('br-snow-sky')) return c;
+    }
+    return null;
+  }
+  function removeSnowFrom(host) {
+    if (!host) return;
+    var layer = directSnowLayer(host);
+    if (layer) {
+      if (layer.__brRo) { try { layer.__brRo.disconnect(); } catch (e) { /* ignore */ } layer.__brRo = null; }
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }
+    host.classList.remove('br-snow-host');
+    host.classList.remove('br-snow-host-rel');
+  }
+  function attachSnow(host, rect) {
+    var layer = directSnowLayer(host);
+    if (!layer) {
+      layer = doc.createElement('div');
+      layer.className = 'br-snow';
+      layer.setAttribute('aria-hidden', 'true');
+      fillSnowLayer(layer, rect.width, rect.height, 16000, 5, 30);
+      host.appendChild(layer);
+      host.classList.add('br-snow-host');
+      var cs = window.getComputedStyle(host);
+      if (cs && cs.position === 'static') host.classList.add('br-snow-host-rel');
+      if ('ResizeObserver' in window) {
+        var ro = new ResizeObserver(function () {
+          var r = host.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) return;
+          layer.style.setProperty('--fall', Math.ceil(r.height + 28) + 'px');
+        });
+        ro.observe(host);
+        layer.__brRo = ro;
+      }
+    } else {
+      layer.style.setProperty('--fall', Math.ceil(rect.height + 28) + 'px');
+    }
+  }
+  function updateSnowSky() {
+    var sky = doc.getElementById('br-snow-sky');
+    if (!sky) return;
+    var h = window.innerHeight || 800;
+    sky.style.setProperty('--fall', Math.ceil(h + 28) + 'px');
+  }
+  function pageIsDark() {
+    // Painted page backdrop: dark-theme Home/Projects/Profile use the dark
+    // --bg canvas, while Workspace and Scope keep warm paper in dark theme.
+    // (Computed body background can also be mid-transition right after a
+    // theme switch, so the theme/view check is the reliable signal.)
+    var view = body.getAttribute('data-view') || '';
+    if (doc.documentElement.getAttribute('data-theme') === 'dark') {
+      if (view !== 'workspace' && view !== 'scope') return true;
+    }
+    return surfaceIsDark(body);
+  }
+  function ensureSnowSky() {
+    var shell = doc.getElementById('app-shell');
+    if (!shell) return;
+    var sky = doc.getElementById('br-snow-sky');
+    var darkPage = pageIsDark();
+    if (!darkPage) {
+      if (sky) {
+        if (sky.__brRo) { try { sky.__brRo.disconnect(); } catch (e) { /* ignore */ } sky.__brRo = null; }
+        if (sky.parentNode) sky.parentNode.removeChild(sky);
+      }
+      return;
+    }
+    if (!sky) {
+      sky = doc.createElement('div');
+      sky.id = 'br-snow-sky';
+      sky.className = 'br-snow br-snow-sky';
+      sky.setAttribute('aria-hidden', 'true');
+      fillSnowLayer(sky, window.innerWidth || 1280, window.innerHeight || 800, 24000, 10, 40);
+      shell.appendChild(sky);
+      if ('ResizeObserver' in window) {
+        var ro = new ResizeObserver(updateSnowSky);
+        ro.observe(shell);
+        sky.__brRo = ro;
+      }
+    }
+    updateSnowSky();
+  }
+  function removeAllSnow() {
+    $$('.br-snow', doc).forEach(function (layer) {
+      if (layer.__brRo) { try { layer.__brRo.disconnect(); } catch (e) { /* ignore */ } layer.__brRo = null; }
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    });
+    $$('.br-snow-host', doc).forEach(function (host) {
+      host.classList.remove('br-snow-host');
+      host.classList.remove('br-snow-host-rel');
+    });
+  }
+  function ensureSnow() {
+    if (!body) return;
+    if (reduced()) { removeAllSnow(); return; }
+    var hosts = $$(SNOW_HOST_SELECTOR, doc);
+    for (var i = 0; i < hosts.length; i++) {
+      var host = hosts[i];
+      var rect = host.getBoundingClientRect();
+      if (rect.width < 80 || rect.height < 44 || !surfaceIsDark(host)) {
+        if (directSnowLayer(host) || host.classList.contains('br-snow-host')) removeSnowFrom(host);
+        continue;
+      }
+      attachSnow(host, rect);
+    }
+    ensureSnowSky();
+  }
+  var snowRecheckTimer = 0;
+  function scheduleSnowRecheck() {
+    if (snowRecheckTimer) clearTimeout(snowRecheckTimer);
+    snowRecheckTimer = setTimeout(function () {
+      snowRecheckTimer = 0;
+      ensureSnow();
+      if (!reduced()) refreshScenes();
+    }, 420);
+  }
+
   /* ---------- Word-by-word text revelation -------------------------------- */
   var HEADING_SELECTOR = [
     '.view-head h1',
@@ -694,6 +941,8 @@
   if ('MutationObserver' in window) {
     var rootObserver = new MutationObserver(function () {
       darkTheme = isDark();
+      ensureSnow();
+      scheduleSnowRecheck();
       refreshScenes();
       if (reduced()) {
         if (activeTilt) resetTilt(activeTilt);
@@ -704,6 +953,11 @@
       }
     });
     rootObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'class'] });
+  }
+  if (motionQuery) {
+    var onMotionPreferenceChange = function () { ensureSnow(); };
+    if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionPreferenceChange);
+    else if (motionQuery.addListener) motionQuery.addListener(onMotionPreferenceChange);
   }
 
   /* ---------- Dynamic content watcher -------------------------------------- */
@@ -748,6 +1002,7 @@
           }
         }
       }
+      ensureSnow();
     } finally {
       if (contentObserver) contentObserver.observe(body, { childList: true, subtree: true });
       scanning = false;
@@ -755,7 +1010,7 @@
   }
   var IGNORED_MUTATION_CLASSES = {
     'toast': 1, 'studio-decor': 1, 'studio-marquee': 1, 'studio-glare': 1,
-    'sr-word': 1, 'scan-overlay': 1, 'toast-msg': 1
+    'sr-word': 1, 'scan-overlay': 1, 'toast-msg': 1, 'br-snow': 1
   };
   function mutationRelevant(mutations) {
     for (var i = 0; i < mutations.length; i++) {
@@ -801,6 +1056,7 @@
     on(window, 'resize', function () {
       invalidateTiltRect();
       if (activeTilt) resetTilt(activeTilt);
+      ensureSnow();
       refreshScenes();
       updateScroll();
     }, { passive: true });
